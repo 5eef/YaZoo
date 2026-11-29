@@ -1,6 +1,6 @@
 import { ApiError, normalizeBaseUrl } from './errors';
 import type { Locale } from '../i18n/messages';
-const configured = process.env.EXPO_PUBLIC_API_URL || 'https://yazoo-showcase.pages.dev/api';
+const configured = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:8000/api';
 export const baseUrl = normalizeBaseUrl(configured);
 let token: string | null = null;
 let sessionEpoch = 0;

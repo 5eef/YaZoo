@@ -5,7 +5,18 @@ import ts from 'typescript';
 import { ApiError, failureKey, normalizeBaseUrl } from '../src/api/errors.ts';
 const source = await readFile(new URL('../src/api/client.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace("'./errors'", JSON.stringify(new URL('../src/api/errors.ts', import.meta.url).href));
-const client = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
+const clientModule = `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`;
+const originalApiUrl = process.env.EXPO_PUBLIC_API_URL;
+delete process.env.EXPO_PUBLIC_API_URL;
+const localClient = await import(`${clientModule}#local`);
+process.env.EXPO_PUBLIC_API_URL = 'https://yazoo-showcase.pages.dev/api';
+const client = await import(clientModule);
+if (originalApiUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL;
+else process.env.EXPO_PUBLIC_API_URL = originalApiUrl;
+
+test('an unconfigured development client targets the local Android emulator API', () => {
+  assert.equal(localClient.baseUrl, 'http://10.0.2.2:8000/api');
+});
 
 test('distributed API normalization rejects a double api prefix', () => {
   assert.equal(normalizeBaseUrl('https://yazoo-showcase.pages.dev/api/'), 'https://yazoo-showcase.pages.dev/api');
