@@ -24,6 +24,7 @@ export default defineConfig({
     },
   },
   build: {
+    outDir: process.env.VITE_BUILD_OUT_DIR ?? 'dist',
     manifest: true,
     sourcemap: process.env.VITE_BUILD_SOURCEMAPS === 'true',
     rollupOptions: {
