@@ -157,7 +157,9 @@ services:
       start_period: 20s
 
   nginx:
-    image: nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    image: yazoo-nginx:local
+    build:
+      context: ./infra/nginx
     restart: unless-stopped
     depends_on:
       app:
