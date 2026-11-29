@@ -37,7 +37,7 @@ RUN npm ci --ignore-scripts
 COPY frontend/ ./
 RUN npm run build
 
-FROM nginx:1.30.6-alpine3.24@sha256:47928bf67eb62a1863cb08d9ecb52d3e704304ba614eaee17884204677702951
+FROM nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 
 ARG APP_VERSION=local
 ENV BACKEND_UPSTREAM=http://host.docker.internal:8000
@@ -61,7 +61,7 @@ RUN set -eux; \
     sed -i 's!^[[:space:]]*pid[[:space:]].*;!pid /tmp/nginx.pid;!' /etc/nginx/nginx.conf; \
     chown -R nginx:nginx /etc/nginx/conf.d /var/cache/nginx /usr/share/nginx/html
 
-RUN apk add --no-cache 'musl>=1.2.6-r3' 'musl-utils>=1.2.6-r3' \
+RUN apk add --no-cache 'musl>=1.2.6-r3' 'musl-utils>=1.2.6-r3' 'libxslt>=1.1.43-r4' \
     && if apk info --exists libxml2; then apk add --no-cache 'libxml2>=2.13.9-r5'; fi
 
 USER nginx
