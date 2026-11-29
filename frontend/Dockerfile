@@ -61,7 +61,8 @@ RUN set -eux; \
     sed -i 's!^[[:space:]]*pid[[:space:]].*;!pid /tmp/nginx.pid;!' /etc/nginx/nginx.conf; \
     chown -R nginx:nginx /etc/nginx/conf.d /var/cache/nginx /usr/share/nginx/html
 
-RUN apk add --no-cache 'musl>=1.2.6-r3' 'musl-utils>=1.2.6-r3'
+RUN apk add --no-cache 'musl>=1.2.6-r3' 'musl-utils>=1.2.6-r3' \
+    && if apk info --exists libxml2; then apk add --no-cache 'libxml2>=2.13.9-r5'; fi
 
 USER nginx
 
