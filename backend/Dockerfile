@@ -72,7 +72,7 @@ RUN set -eux; \
         storage/framework/views \
         storage/logs \
         bootstrap/cache; \
-    chown -R www-data:www-data storage bootstrap/cache /var/www/html
+    chown -R www-data:www-data storage bootstrap/cache
 
 COPY backend/startup.sh /usr/local/bin/yazoo-startup
 COPY backend/docker-entrypoint.sh /usr/local/bin/yazoo-entrypoint

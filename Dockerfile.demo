@@ -65,7 +65,7 @@ RUN set -eux; \
     php artisan package:discover --ansi; \
     test "$(find /opt/yazoo-showcase-images -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 21; \
     mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache; \
-    chown -R www-data:www-data storage bootstrap/cache /opt/yazoo-showcase-images /var/www/html
+    chown -R www-data:www-data storage bootstrap/cache
 
 COPY backend/startup.sh /usr/local/bin/yazoo-startup
 COPY backend/docker-entrypoint.sh /usr/local/bin/yazoo-entrypoint
