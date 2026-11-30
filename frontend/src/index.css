@@ -1,6 +1,20 @@
 @import 'tailwindcss';
 @config '../tailwind.config.js';
 
+/* A mouse can hover even when the browser reports touch as the primary input. */
+@custom-variant hover {
+  &:hover {
+    @media (hover: hover) {
+      &:where(:root:not([data-pointer='touch']) *) {
+        @slot;
+      }
+    }
+    &:where(:root[data-pointer='mouse'] *) {
+      @slot;
+    }
+  }
+}
+
 /* Keep the existing form, border and pointer defaults across the v4 upgrade. */
 @layer base {
   *, ::before, ::after, ::backdrop, ::file-selector-button {
@@ -321,7 +335,7 @@ svg {
     box-shadow 180ms ease;
 }
 
-.yz-desktop-sidebar:hover,
+.yz-desktop-sidebar:hover:where(:root[data-pointer='mouse'] *),
 .yz-desktop-sidebar:focus-within {
   width: 16.5rem;
   box-shadow: 18px 0 48px rgba(76, 29, 149, 0.14);
@@ -336,7 +350,7 @@ svg {
     opacity 120ms ease;
 }
 
-.yz-desktop-sidebar:hover .yz-desktop-sidebar-label,
+.yz-desktop-sidebar:hover:where(:root[data-pointer='mouse'] *) .yz-desktop-sidebar-label,
 .yz-desktop-sidebar:focus-within .yz-desktop-sidebar-label {
   max-width: 11rem;
   opacity: 1;
@@ -344,6 +358,13 @@ svg {
 
 .yz-desktop-sidebar summary::-webkit-details-marker {
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yz-desktop-sidebar,
+  .yz-desktop-sidebar-label {
+    transition: none;
+  }
 }
 
 :focus-visible {

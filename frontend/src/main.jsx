@@ -14,6 +14,17 @@ import { startFrontendMonitoring } from './lib/monitoring.js'
 
 startFrontendMonitoring()
 
+function trackPointer(event) {
+  const root = document.documentElement
+  if ((event.pointerType === 'mouse' || event.pointerType === 'touch')
+    && root.dataset.pointer !== event.pointerType) {
+    root.dataset.pointer = event.pointerType
+  }
+}
+
+window.addEventListener('pointerover', trackPointer, { passive: true, capture: true })
+window.addEventListener('pointerdown', trackPointer, { passive: true, capture: true })
+
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {})
