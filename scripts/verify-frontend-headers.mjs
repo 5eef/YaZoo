@@ -1,4 +1,5 @@
-import { readFile, realpath, stat } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { open, realpath } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -19,14 +20,21 @@ if (/^https?:\/\//i.test(target)) {
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
   assertHeaders(Object.fromEntries(response.headers.entries()), url.protocol === 'https:' && !local)
 } else {
-  const repoRoot = fileURLToPath(new URL('..', import.meta.url))
-  const configRoot = await realpath(resolve(repoRoot, 'infra/nginx'))
+  const repoRoot = await realpath(fileURLToPath(new URL('..', import.meta.url)))
+  const configRoot = resolve(repoRoot, 'infra/nginx')
+  if (relative(configRoot, await realpath(configRoot))) throw new Error('Expected a real Nginx configuration directory')
   const candidate = resolve(repoRoot, target)
-  assertConfigPath(resolve(repoRoot, 'infra/nginx'), candidate)
+  assertConfigPath(configRoot, candidate)
   const canonicalPath = await realpath(candidate)
   assertConfigPath(configRoot, canonicalPath)
-  if (!(await stat(canonicalPath)).isFile()) throw new Error('Expected an Nginx configuration file')
-  const contents = await readFile(canonicalPath, 'utf8')
+  const file = await open(canonicalPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
+  let contents
+  try {
+    if (!(await file.stat()).isFile()) throw new Error('Expected an Nginx configuration file')
+    contents = await file.readFile('utf8')
+  } finally {
+    await file.close()
+  }
   const headers = {}
 
   for (const match of contents.matchAll(/add_header\s+([A-Za-z-]+)\s+"([^"]+)"/g)) {
