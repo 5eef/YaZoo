@@ -59,9 +59,8 @@ RUN set -eux; \
     printf '{"version":"%s"}\n' "$APP_VERSION" > /usr/share/nginx/html/version.json; \
     sed -i 's/listen  *80;/listen 8080;/' /etc/nginx/templates/default.conf.template; \
     sed -i 's!^[[:space:]]*pid[[:space:]].*;!pid /tmp/nginx.pid;!' /etc/nginx/nginx.conf; \
-    chown -R nginx:nginx /etc/nginx/conf.d /var/cache/nginx /usr/share/nginx/html
-
-RUN apk add --no-cache 'musl>=1.2.6-r3' 'musl-utils>=1.2.6-r3' 'libxslt>=1.1.43-r4' \
+    chown -R nginx:nginx /etc/nginx/conf.d /var/cache/nginx /usr/share/nginx/html \
+    && apk add --no-cache 'libxslt>=1.1.43-r4' 'musl>=1.2.6-r3' 'musl-utils>=1.2.6-r3' \
     && if apk info --exists libxml2; then apk add --no-cache 'libxml2>=2.13.9-r5'; fi
 
 USER nginx

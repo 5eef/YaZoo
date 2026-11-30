@@ -1,7 +1,9 @@
 import { ApiError, normalizeBaseUrl } from './errors';
 import type { Locale } from '../i18n/messages';
-const configured = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:8000/api';
-export const baseUrl = normalizeBaseUrl(configured);
+export const baseUrl = normalizeBaseUrl(
+  process.env.EXPO_PUBLIC_API_URL ?? '',
+  typeof __DEV__ !== 'undefined' && __DEV__,
+);
 let token: string | null = null;
 let sessionEpoch = 0;
 let invalidSession: () => void = () => {};

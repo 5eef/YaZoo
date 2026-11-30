@@ -144,7 +144,7 @@ class AccountSecurityService
             now()->addMinutes($expiresInMinutes),
             [
                 'user' => $user->id,
-                'hash' => sha1(Str::lower($user->email)),
+                'hash' => hash('sha256', Str::lower($user->email)),
             ],
         );
 
@@ -161,9 +161,13 @@ class AccountSecurityService
 
     public function verifyEmail(User $user, string $hash): void
     {
+        $email = Str::lower($user->email);
+        // Previously issued URLs still require the signed middleware and expire normally.
+        $expected = strlen($hash) === 40 ? sha1($email) : hash('sha256', $email);
+
         if (
             ! $user->hasRealEmail()
-            || ! hash_equals(sha1(Str::lower($user->email)), $hash)
+            || ! hash_equals($expected, $hash)
             || $user->isBanned()
         ) {
             throw ValidationException::withMessages([

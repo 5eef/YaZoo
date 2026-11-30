@@ -38,7 +38,7 @@ function InvoicePage() {
       }
     }
 
-    loadInvoice()
+    void loadInvoice()
 
     return () => {
       cancelled = true

@@ -83,7 +83,7 @@ function ProductDetailPage() {
       }
     }
 
-    bootstrap()
+    void bootstrap()
 
     return () => {
       cancelled = true

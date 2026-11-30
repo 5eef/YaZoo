@@ -87,7 +87,7 @@ function AnimalDetailPage() {
       }
     }
 
-    bootstrap()
+    void bootstrap()
 
     return () => {
       cancelled = true

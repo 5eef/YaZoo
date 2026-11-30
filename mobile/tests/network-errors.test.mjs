@@ -8,14 +8,16 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
 const clientModule = `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`;
 const originalApiUrl = process.env.EXPO_PUBLIC_API_URL;
 delete process.env.EXPO_PUBLIC_API_URL;
-const localClient = await import(`${clientModule}#local`);
+await assert.rejects(import(`${clientModule}#unconfigured`));
 process.env.EXPO_PUBLIC_API_URL = 'https://yazoo-showcase.pages.dev/api';
 const client = await import(clientModule);
 if (originalApiUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL;
 else process.env.EXPO_PUBLIC_API_URL = originalApiUrl;
 
-test('an unconfigured development client targets the local Android emulator API', () => {
-  assert.equal(localClient.baseUrl, 'http://10.0.2.2:8000/api');
+test('cleartext is restricted to explicitly configured local development APIs', async () => {
+  assert.equal(normalizeBaseUrl('http://10.0.2.2:8000', true), 'http://10.0.2.2:8000/api');
+  assert.throws(() => normalizeBaseUrl('http://10.0.2.2:8000'));
+  assert.throws(() => normalizeBaseUrl('http://api.example.org', true));
 });
 
 test('distributed API normalization rejects a double api prefix', () => {

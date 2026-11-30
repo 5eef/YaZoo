@@ -78,7 +78,7 @@ function SearchPage() {
       }
     }
 
-    fetchResults()
+    void fetchResults()
 
     return () => {
       cancelled = true

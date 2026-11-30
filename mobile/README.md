@@ -9,7 +9,7 @@ npm ci
 Copy-Item .env.example .env
 npm start
 ```
-`EXPO_PUBLIC_API_URL` configure l’adresse publique de l’API. En développement, la valeur par défaut cible l’émulateur Android (`http://10.0.2.2:8000/api`). Pour un téléphone sur le réseau local, définissez explicitement l’adresse LAN du serveur de développement. Les profils EAS distribués exigent l’URL HTTPS configurée pour le projet. Les variables `EXPO_PUBLIC_*` sont incluses dans le bundle. Gardez les identifiants côté serveur.
+`EXPO_PUBLIC_API_URL` configure l’adresse publique de l’API. Pour l’émulateur Android, copiez `.env.example` vers `.env` dans `mobile/` pour configurer l’API locale. Pour un téléphone sur le réseau local, définissez explicitement l’adresse LAN du serveur de développement. Les profils EAS distribués exigent l’URL HTTPS configurée pour le projet. Les variables `EXPO_PUBLIC_*` sont incluses dans le bundle. Gardez les identifiants côté serveur.
 
 La session est stockée par expo-secure-store. POST /api/auth/mobile/login et register exigent device_name et réutilisent les mêmes règles que le Web ; token Bearer, expiration sept jours par défaut SANCTUM_EXPIRATION, révocation via POST /api/auth/logout. Le Web conserve son cookie HTTP-only et le CSRF. Le client n’imprime ni token ni Authorization. Une réponse 401 à une requête avec token invalide efface la session ; les autres erreurs restent récupérables. Le logout attend la révocation serveur : en cas de réseau absent, reconnecter et réessayer, ne pas prétendre avoir révoqué le token.
 

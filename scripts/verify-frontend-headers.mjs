@@ -1,4 +1,6 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, realpath, stat } from 'node:fs/promises'
+import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const requiredHeaders = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -17,7 +19,14 @@ if (/^https?:\/\//i.test(target)) {
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
   assertHeaders(Object.fromEntries(response.headers.entries()), url.protocol === 'https:' && !local)
 } else {
-  const contents = await readFile(target, 'utf8')
+  const repoRoot = fileURLToPath(new URL('..', import.meta.url))
+  const configRoot = await realpath(resolve(repoRoot, 'infra/nginx'))
+  const candidate = resolve(repoRoot, target)
+  assertConfigPath(resolve(repoRoot, 'infra/nginx'), candidate)
+  const canonicalPath = await realpath(candidate)
+  assertConfigPath(configRoot, canonicalPath)
+  if (!(await stat(canonicalPath)).isFile()) throw new Error('Expected an Nginx configuration file')
+  const contents = await readFile(canonicalPath, 'utf8')
   const headers = {}
 
   for (const match of contents.matchAll(/add_header\s+([A-Za-z-]+)\s+"([^"]+)"/g)) {
@@ -32,6 +41,13 @@ if (/^https?:\/\//i.test(target)) {
   }
 
   assertHeaders(headers)
+}
+
+function assertConfigPath(root, candidate) {
+  const path = relative(root, candidate)
+  if (!path || path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path) || !path.endsWith('.conf')) {
+    throw new Error('Expected a .conf file inside infra/nginx')
+  }
 }
 
 function assertHeaders(headers, requireHsts = true) {

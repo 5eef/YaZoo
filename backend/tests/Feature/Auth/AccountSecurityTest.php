@@ -182,6 +182,7 @@ class AccountSecurityTest extends TestCase
             return $sent->hasTo('verify@example.test');
         });
 
+        $this->assertStringContainsString('/'.hash('sha256', strtolower($user->email)).'?', $mail->verificationUrl);
         $this->getJson($mail->verificationUrl)
             ->assertOk()
             ->assertJsonPath('message', __('messages.auth.email_verified'));
@@ -190,7 +191,7 @@ class AccountSecurityTest extends TestCase
         $expiredUrl = URL::temporarySignedRoute(
             'verification.verify',
             now()->subMinute(),
-            ['user' => $user->id, 'hash' => sha1(strtolower($user->email))],
+            ['user' => $user->id, 'hash' => hash('sha256', strtolower($user->email))],
         );
         $this->getJson($expiredUrl)->assertForbidden();
     }
