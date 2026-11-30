@@ -1,20 +1,6 @@
 @import 'tailwindcss';
 @config '../tailwind.config.js';
 
-/* A mouse can hover even when the browser reports touch as the primary input. */
-@custom-variant hover {
-  &:hover {
-    @media (hover: hover) {
-      &:where(:root:not([data-pointer='touch']) *) {
-        @slot;
-      }
-    }
-    &:where(:root[data-pointer='mouse'] *) {
-      @slot;
-    }
-  }
-}
-
 /* Keep the existing form, border and pointer defaults across the v4 upgrade. */
 @layer base {
   *, ::before, ::after, ::backdrop, ::file-selector-button {

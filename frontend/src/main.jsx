@@ -22,6 +22,10 @@ function trackPointer(event) {
   }
 }
 
+if (window.matchMedia('(hover: hover)').matches) {
+  document.documentElement.dataset.pointer = 'mouse'
+}
+
 window.addEventListener('pointerover', trackPointer, { passive: true, capture: true })
 window.addEventListener('pointerdown', trackPointer, { passive: true, capture: true })
 

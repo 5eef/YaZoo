@@ -20,12 +20,14 @@ export function YaZooShell({ children, onLogout, logoutBusy, backEnabled, onBack
   function item(target: Screen, compact = false) {
     const selected = screen === target;
     const accented = selected || target === 'create-post';
-    const compactLabel = compact && target === 'discover' ? 'discoverShort' : compact && target === 'messages' ? 'messagesShort' : target;
+    let compactLabel: Screen | 'discoverShort' | 'messagesShort' = target;
+    if (compact && target === 'discover') compactLabel = 'discoverShort';
+    if (compact && target === 'messages') compactLabel = 'messagesShort';
     return <Pressable key={target} accessibilityRole="button" accessibilityLabel={label(target)} accessibilityState={{ selected }} onPress={() => go(target)}
       style={({ pressed }) => ({
         minHeight: 48, flex: compact ? 1 : undefined, flexDirection: compact ? 'column' : 'row',
         gap: 7, padding: compact ? 7 : 12, alignItems: 'center', borderRadius: 18,
-        backgroundColor: accented ? '#7c3aed' : pressed ? colors.muted : 'transparent',
+        backgroundColor: accented ? '#7c3aed' : (pressed && colors.muted) || 'transparent',
         opacity: pressed && accented ? 0.8 : 1,
       })}>
       <Icon name={target} color={accented ? '#ffffff' : colors.brandText} size={compact ? 22 : 24} />
