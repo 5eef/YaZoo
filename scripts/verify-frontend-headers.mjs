@@ -1,6 +1,6 @@
 import { constants } from 'node:fs'
 import { open, realpath } from 'node:fs/promises'
-import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const requiredHeaders = {
@@ -12,7 +12,8 @@ const requiredHeaders = {
   'content-security-policy': null,
 }
 
-const target = process.argv[2] ?? 'infra/nginx/frontend.conf'
+const frontendConfig = 'infra/nginx/frontend.conf'
+const target = process.argv[2] ?? frontendConfig
 
 if (/^https?:\/\//i.test(target)) {
   const response = await fetch(target, { method: 'GET', redirect: 'manual' })
@@ -21,13 +22,14 @@ if (/^https?:\/\//i.test(target)) {
   assertHeaders(Object.fromEntries(response.headers.entries()), url.protocol === 'https:' && !local)
 } else {
   const repoRoot = await realpath(fileURLToPath(new URL('..', import.meta.url)))
-  const configRoot = resolve(repoRoot, 'infra/nginx')
-  if (relative(configRoot, await realpath(configRoot))) throw new Error('Expected a real Nginx configuration directory')
-  const candidate = resolve(repoRoot, target)
-  assertConfigPath(configRoot, candidate)
-  const canonicalPath = await realpath(candidate)
-  assertConfigPath(configRoot, canonicalPath)
-  const file = await open(canonicalPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
+  const configPath = resolve(repoRoot, frontendConfig)
+  if (relative(configPath, resolve(repoRoot, target))) {
+    throw new Error(`Expected ${frontendConfig}`)
+  }
+  if (relative(configPath, await realpath(configPath))) {
+    throw new Error('The frontend configuration must be inside the repository without symlinks')
+  }
+  const file = await open(configPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
   let contents
   try {
     if (!(await file.stat()).isFile()) throw new Error('Expected an Nginx configuration file')
@@ -49,13 +51,6 @@ if (/^https?:\/\//i.test(target)) {
   }
 
   assertHeaders(headers)
-}
-
-function assertConfigPath(root, candidate) {
-  const path = relative(root, candidate)
-  if (!path || path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path) || !path.endsWith('.conf')) {
-    throw new Error('Expected a .conf file inside infra/nginx')
-  }
 }
 
 function assertHeaders(headers, requireHsts = true) {
