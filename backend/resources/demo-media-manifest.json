@@ -1,8 +1,8 @@
 {
   "mode": "pre_scanned_demo_files_only",
-  "scanned_at": "2026-10-22T03:17:59.568414+00:00",
-  "expires_at": "2026-10-29T03:17:59.568414+00:00",
-  "engine": "ClamAV 1.5.4/28160/Wed Oct 21 06:25:49 2026",
+  "scanned_at": "2026-12-01T09:19:23.048073+00:00",
+  "expires_at": "2026-12-08T09:19:23.048073+00:00",
+  "engine": "ClamAV 1.4.4/28198/Tue Dec  1 06:26:42 2026",
   "scan_result": "clean",
   "files": [
     {
