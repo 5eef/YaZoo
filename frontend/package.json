@@ -31,7 +31,7 @@
     "pusher-js": "^8.5.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-router": "8.3.0"
+    "react-router": "8.5.3"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.0",
@@ -56,6 +56,7 @@
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "postcss-selector-parser": "^7.1.6"
+    "postcss-selector-parser": "^7.1.6",
+    "cross-spawn": "7.1.0"
   }
 }
