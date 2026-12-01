@@ -77,7 +77,7 @@ RUN set -eux; \
 COPY backend/startup.sh /usr/local/bin/yazoo-startup
 COPY backend/docker-entrypoint.sh /usr/local/bin/yazoo-entrypoint
 RUN chmod +x /usr/local/bin/yazoo-startup /usr/local/bin/yazoo-entrypoint \
-    && apk add --no-cache 'libxml2>=2.13.9-r5' 'musl>=1.2.6-r3' 'musl-utils>=1.2.6-r3'
+    && apk add --no-cache 'libxml2>=2.13.9-r5' 'musl-utils>=1.2.6-r3' 'musl>=1.2.6-r3'
 
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

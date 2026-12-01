@@ -8490,3 +8490,7 @@ for (const [locale, content] of Object.entries(globalStartupMessages)) {
   messages[locale].footer.platformDescription = content.tagline
 }
 messages.en.common.arabic = 'Arabic'
+
+Object.assign(messages.fr.story, { pause: 'Mettre en pause', resume: 'Reprendre', mute: 'Couper le son', unmute: 'Activer le son' })
+Object.assign(messages.en.story, { pause: 'Pause', resume: 'Resume', mute: 'Mute', unmute: 'Unmute' })
+Object.assign(messages.ar.story, { pause: 'إيقاف مؤقت', resume: 'متابعة', mute: 'كتم الصوت', unmute: 'تشغيل الصوت' })

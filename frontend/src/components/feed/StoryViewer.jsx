@@ -1,637 +1,176 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import PropTypes from 'prop-types'
-
 import { useI18n } from '../../hooks/useI18n'
 import { formatDate } from '../../utils/formatDate'
 import Avatar from '../ui/Avatar'
 
-const IMAGE_DURATION_MS = 4500
-const VIDEO_DURATION_MS = 6500
-const MIN_VIDEO_DURATION_MS = 3500
-const MAX_VIDEO_DURATION_MS = 15000
+const BUTTON = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/10 px-3 text-sm font-semibold text-white transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-40'
 
-function StoryViewer({
-  stories,
-  activeStoryIndex,
-  onChangeStory,
-  onClose,
-  onStorySeen = null,
-  onDeleteStory = null,
-  isDeletingStoryId = '',
-}) {
-  const { t } = useI18n()
-  const story = getActiveStory(stories, activeStoryIndex)
-  const [activeSlideIndex, setActiveSlideIndex] = useState(0)
-  const [videoTiming, setVideoTiming] = useState({
-    storyId: '',
-    durationMs: 0,
-  })
-  const [isPaused, setIsPaused] = useState(false)
-  const [dragOffsetY, setDragOffsetY] = useState(0)
-  const touchStartYRef = useRef(null)
+function StoryViewer({ stories, activeStoryIndex, onChangeStory, onClose, onStorySeen, onDeleteStory, isDeletingStoryId }) {
+  const story = stories[activeStoryIndex]
+  if (!story?.slides.length) return null
+  return <OpenStoryViewer story={story} activeStoryIndex={activeStoryIndex} storiesCount={stories.length} onChangeStory={onChangeStory} onClose={onClose} onStorySeen={onStorySeen} onDeleteStory={onDeleteStory} isDeletingStoryId={isDeletingStoryId} />
+}
 
-  const currentSlide = story?.slides?.[activeSlideIndex] ?? null
-  const slideDuration = getSlideDuration(currentSlide, videoTiming)
-  const storiesCount = getStoriesCount(stories)
-  const storyLabel = getStoryLabel(story, activeStoryIndex, storiesCount)
-
-  const handleNext = useCallback(() => {
-    if (!story) {
-      return
-    }
-
-    if (activeSlideIndex < story.slides.length - 1) {
-      setActiveSlideIndex((current) => current + 1)
-      return
-    }
-
-    if (activeStoryIndex < storiesCount - 1) {
-      onChangeStory(activeStoryIndex + 1)
-      return
-    }
-
-    onClose()
-  }, [activeSlideIndex, activeStoryIndex, onChangeStory, onClose, setActiveSlideIndex, storiesCount, story])
-
-  const handlePrevious = useCallback(() => {
-    if (!story) {
-      return
-    }
-
-    if (activeSlideIndex > 0) {
-      setActiveSlideIndex((current) => current - 1)
-      return
-    }
-
-    if (activeStoryIndex > 0) {
-      onChangeStory(activeStoryIndex - 1)
-      return
-    }
-
-    onClose()
-  }, [activeSlideIndex, activeStoryIndex, onChangeStory, onClose, setActiveSlideIndex, story])
+function OpenStoryViewer({ story, activeStoryIndex, storiesCount, onChangeStory, onClose, onStorySeen, onDeleteStory, isDeletingStoryId }) {
+  const { locale, t } = useI18n()
+  const rtl = locale === 'ar'
+  const [selection, setSelection] = useState({ group: story.id, index: 0 })
+  const index = selection.group === story.id ? selection.index : 0
+  const [paused, setPaused] = useState(false)
+  const [held, setHeld] = useState(false)
+  const [muted, setMuted] = useState(true)
+  const [hidden, setHidden] = useState(() => document.hidden)
+  const slide = story.slides[index] ?? story.slides[0]
+  const dialog = useRef(null)
+  const press = useRef(null)
+  const trigger = useRef(document.activeElement)
+  const author = slide.authorName || story.title
+  const stopped = paused || held || hidden
 
   useEffect(() => {
-    if (!story || !currentSlide || isPaused) {
-      return undefined
-    }
-
-    const timeoutId = globalThis.setTimeout(() => {
-      handleNext()
-    }, slideDuration)
-
-    return () => {
-      globalThis.clearTimeout(timeoutId)
-    }
-  }, [currentSlide, handleNext, isPaused, slideDuration, story])
-
-  useEffect(() => {
-    if (!currentSlide || !onStorySeen) {
-      return
-    }
-
-    onStorySeen(currentSlide)
-  }, [currentSlide, onStorySeen])
-
-  useEffect(() => {
-    if (!story) {
-      return undefined
-    }
-
-    const previousOverflow = document.body.style.overflow
+    const element = dialog.current
+    const previous = trigger.current
+    const overflow = document.body.style.overflow
+    const visibility = () => setHidden(document.hidden)
+    if (element.showModal) element.showModal()
+    else element.setAttribute('open', '')
     document.body.style.overflow = 'hidden'
-
-    const handleKeyDown = (event) => {
-      handleViewerShortcut(event, handleNext, handlePrevious, onClose)
-    }
-
-    globalThis.addEventListener('keydown', handleKeyDown)
-
+    document.addEventListener('visibilitychange', visibility)
     return () => {
-      document.body.style.overflow = previousOverflow
-      globalThis.removeEventListener('keydown', handleKeyDown)
+      if (element.close) element.close()
+      else element.removeAttribute('open')
+      document.body.style.overflow = overflow
+      document.removeEventListener('visibilitychange', visibility)
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus()
     }
-  }, [activeStoryIndex, handleNext, handlePrevious, onClose, story])
+  }, [])
 
-  if (!story || !currentSlide) {
-    return null
+  function move(offset) {
+    const next = index + offset
+    if (next >= 0 && next < story.slides.length) setSelection({ group: story.id, index: next })
+    else if (activeStoryIndex + offset >= 0 && activeStoryIndex + offset < storiesCount) onChangeStory(activeStoryIndex + offset)
+    else onClose()
   }
 
-  const slideAuthorName = getSlideAuthorName(currentSlide, story)
-  const slideSubtitle = getSlideSubtitle(currentSlide, story)
-  const viewsLabel = getViewsLabel(currentSlide.viewsCount, t)
-  const canDeleteSlide = Boolean(currentSlide.isOwn && onDeleteStory)
-  const isDeletingCurrentSlide = isDeletingSlide(isDeletingStoryId, currentSlide)
-  const deleteButtonLabel = getDeleteButtonLabel(isDeletingCurrentSlide, t)
-
-  const handlePressStart = () => {
-    setIsPaused(true)
+  function start(event) {
+    if (!event.isPrimary || event.button !== 0) return
+    press.current = { x: event.clientX, y: event.clientY, at: performance.now(), half: event.clientX < event.currentTarget.getBoundingClientRect().left + event.currentTarget.clientWidth / 2 }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setHeld(true)
   }
 
-  const handlePressEnd = () => {
-    setIsPaused(false)
+  function release(event) {
+    const origin = press.current
+    press.current = null
+    setHeld(false)
+    if (!origin) return
+    const x = event.clientX - origin.x
+    const y = event.clientY - origin.y
+    if (y > 110 && y > Math.abs(x)) onClose()
+    else if (Math.abs(x) > 55 && Math.abs(x) > Math.abs(y)) move((x < 0) !== rtl ? 1 : -1)
+    else if (Math.abs(x) < 18 && Math.abs(y) < 18 && performance.now() - origin.at < 280) move(origin.half !== rtl ? -1 : 1)
   }
 
-  const handleTouchStart = (event) => {
-    touchStartYRef.current = getTouchClientY(event)
-    setIsPaused(true)
-  }
-
-  const handleTouchMove = (event) => {
-    const startY = touchStartYRef.current
-    const currentY = getTouchClientY(event)
-
-    if (startY === null || currentY === null) {
-      return
-    }
-
-    setDragOffsetY(getDragOffsetY(startY, currentY))
-  }
-
-  const handleTouchEnd = () => {
-    const shouldClose = shouldCloseFromDrag(dragOffsetY)
-
-    touchStartYRef.current = null
-    setDragOffsetY(0)
-    setIsPaused(false)
-
-    if (shouldClose) {
-      onClose()
-    }
-  }
-
-  const handleTouchCancel = () => {
-    touchStartYRef.current = null
-    setDragOffsetY(0)
-    setIsPaused(false)
-  }
-
-  const handleViewerPanelKeyDown = (event) => {
-    if (isPauseKey(event.key)) {
-      event.preventDefault()
-      setIsPaused(true)
-    }
-  }
-
-  const handleViewerPanelKeyUp = (event) => {
-    if (isPauseKey(event.key)) {
-      setIsPaused(false)
-    }
-  }
-
-  const progressBars = story.slides.map((slide, index) =>
-    renderProgressBar(slide, index, activeSlideIndex, slideDuration, isPaused),
-  )
-
-  // Native <dialog> is intentionally avoided: this overlay depends on portal rendering,
-  // body scroll lock, animated layout, and mobile drag gestures.
-  const viewer = (
-    <div
-      className="fixed inset-0 z-[140] bg-stone-950/88 px-3 py-0 backdrop-blur-sm sm:px-6 sm:py-1"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('story.viewerLabel')}
+  return createPortal(
+    <dialog ref={dialog} aria-label={t('story.viewerLabel')} dir={rtl ? 'rtl' : 'ltr'}
+      className="yz-story-dialog" onCancel={event => { event.preventDefault(); onClose() }}
+      onKeyDown={event => {
+        if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+        event.preventDefault()
+        move((event.key === 'ArrowRight') !== rtl ? 1 : -1)
+      }}
     >
-      <div className="mx-auto flex h-full w-full max-w-5xl items-start justify-center pt-[max(0px,env(safe-area-inset-top))] sm:pt-1">
-        <div
-          className="relative flex h-full w-full max-h-[900px] max-w-[430px] flex-col overflow-hidden rounded-[36px] border border-white/12 bg-[linear-gradient(180deg,_rgba(21,18,33,0.98),_rgba(41,26,71,0.96))] shadow-[0_30px_80px_rgba(15,23,42,0.48)]"
-          onMouseDown={handlePressStart}
-          onMouseUp={handlePressEnd}
-          onMouseLeave={handlePressEnd}
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-          onTouchCancel={handleTouchCancel}
-          role="button"
-          tabIndex={0}
-          aria-label={t('story.pauseHint')}
-          onKeyDown={handleViewerPanelKeyDown}
-          onKeyUp={handleViewerPanelKeyUp}
-          style={{
-            transform: dragOffsetY ? `translateY(${dragOffsetY}px)` : undefined,
-            opacity: dragOffsetY ? Math.max(0.76, 1 - dragOffsetY / 320) : 1,
-            transition: dragOffsetY > 0 ? 'none' : 'transform 180ms ease, opacity 180ms ease',
-          }}
-        >
-          <div className="absolute inset-x-0 top-0 z-20 space-y-4 px-4 pb-4 pt-4">
-            <div className="flex gap-1.5">{progressBars}</div>
-
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <Avatar
-                  name={slideAuthorName}
-                  src={currentSlide.authorAvatar ?? ''}
-                  size="sm"
-                  className="border-white/20"
-                />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-white">
-                    {slideAuthorName}
-                  </p>
-                  <p className="truncate text-xs text-white/70">
-                    {slideSubtitle}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-white/12 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-white/72">
-                  {storyLabel}
-                </span>
-                {currentSlide.isOwn ? (
-                  <span className="rounded-full bg-white/12 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-white/72">
-                    {viewsLabel}
-                  </span>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/18"
-                  aria-label={t('story.closeStories')}
-                >
-                  <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
-                    <path
-                      d="M6 6l12 12M18 6 6 18"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </button>
-              </div>
-            </div>
+      <div className="yz-story-stage">
+        <StoryMedia key={slide.id} slide={slide} stopped={stopped} muted={muted} index={index} slides={story.slides} onSeen={onStorySeen} onEnd={() => move(1)} gestures={{ onPointerDown: start, onPointerUp: release, onPointerCancel: () => { press.current = null; setHeld(false) } }} />
+        <header className="yz-story-header">
+          <Avatar name={author} src={slide.authorAvatar} size="sm" />
+          <div className="min-w-0 flex-1">
+            <p dir="auto" className="truncate text-sm font-semibold">{author}</p>
+            <p className="text-xs text-violet-100/80">{slide.createdAt ? formatDate(slide.createdAt) : story.caption}</p>
           </div>
-
-          <button
-            type="button"
-            onClick={handlePrevious}
-            className="absolute inset-y-0 left-0 z-10 w-1/3 cursor-w-resize"
-            aria-label={t('story.previousStory')}
-          />
-
-          <button
-            type="button"
-            onClick={handleNext}
-            className="absolute inset-y-0 right-0 z-10 w-1/3 cursor-e-resize"
-            aria-label={t('story.nextStory')}
-          />
-
-          <div className="relative flex-1">
-            {renderSlideMedia(currentSlide, setVideoTiming)}
-
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,_rgba(15,23,42,0.62)_0%,_rgba(15,23,42,0.18)_28%,_rgba(15,23,42,0.08)_44%,_rgba(15,23,42,0.82)_100%)]" />
-
-            <div className="absolute inset-x-0 bottom-0 z-20 p-5">
-              <div className="rounded-[28px] border border-white/12 bg-white/10 p-5 shadow-[0_18px_48px_rgba(15,23,42,0.26)] backdrop-blur-md">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-white/14 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/80">
-                      {story.title}
-                    </span>
-                    {currentSlide.tags?.slice(0, 3).map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full bg-white/12 px-3 py-1 text-[11px] font-medium text-white/82"
-                      >
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-
-                  {canDeleteSlide ? (
-                    <button
-                      type="button"
-                      onClick={() => onDeleteStory(currentSlide)}
-                      disabled={isDeletingCurrentSlide}
-                      className="rounded-full bg-rose-500/18 px-4 py-2 text-xs font-medium text-white transition hover:bg-rose-500/28 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {deleteButtonLabel}
-                    </button>
-                  ) : null}
-                </div>
-
-                <h3 className="mt-4 text-2xl font-semibold leading-tight text-white">
-                  {currentSlide.title}
-                </h3>
-                <p className="mt-3 text-sm leading-7 text-white/82">
-                  {currentSlide.body}
-                </p>
-
-                {currentSlide.isOwn ? (
-                  <div className="mt-4 rounded-[22px] bg-white/8 px-4 py-3">
-                    <p className="text-xs uppercase tracking-[0.18em] text-white/65">
-                      {t('story.views')}
-                    </p>
-                    {currentSlide.viewers?.length > 0 ? (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {currentSlide.viewers.slice(0, 6).map((viewer) => (
-                          <div
-                            key={`${currentSlide.id}-${viewer.id}`}
-                            className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-xs text-white/85"
-                          >
-                            <Avatar
-                              name={viewer.name ?? 'Viewer'}
-                              src={viewer.avatar ?? ''}
-                              size="sm"
-                              className="h-7 w-7 rounded-full text-[10px]"
-                            />
-                            <span>{viewer.name}</span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="mt-2 text-sm text-white/72">
-                        {t('story.noViews')}
-                      </p>
-                    )}
-                  </div>
-                ) : null}
-              </div>
-            </div>
+          <button type="button" className={BUTTON} aria-label={paused ? t('story.resume') : t('story.pause')} onClick={() => setPaused(!paused)}>{paused ? '▶' : 'Ⅱ'}</button>
+          {slide.mediaKind === 'video' && <button type="button" className={BUTTON} aria-label={muted ? t('story.unmute') : t('story.mute')} onClick={() => setMuted(!muted)}>{muted ? '♩' : '♫'}</button>}
+          <button type="button" className={BUTTON} aria-label={t('story.closeStories')} onClick={onClose}>×</button>
+        </header>
+        <footer className="yz-story-footer">
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" className={BUTTON} aria-label={t('story.previousStory')} onClick={() => move(-1)}>{rtl ? '→' : '←'}</button>
+            {slide.isOwn && <span className="text-xs">{t(slide.viewsCount > 1 ? 'story.viewsCountPlural' : 'story.viewsCount', { count: slide.viewsCount ?? 0 })}</span>}
+            <button type="button" className={BUTTON} aria-label={t('story.nextStory')} onClick={() => move(1)}>{rtl ? '←' : '→'}</button>
           </div>
-
-          <div className="absolute inset-y-0 left-4 z-20 hidden items-center sm:flex">
-            <button
-              type="button"
-              onClick={handlePrevious}
-              className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/18"
-              aria-label={t('story.goToPrevious')}
-            >
-              <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
-                <path
-                  d="m15 6-6 6 6 6"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
+          <div className="max-h-[28dvh] overflow-auto">
+            {slide.mediaUrl && <p dir="auto" className="whitespace-pre-wrap break-words text-sm">{slide.body}</p>}
+            {(slide.location || slide.tags?.length > 0) && <p dir="auto" className="mt-1 text-xs text-violet-100/80">{[slide.location, ...(slide.tags ?? []).map(tag => `#${tag}`)].filter(Boolean).join(' · ')}</p>}
+            {slide.isOwn && slide.viewers?.length > 0 && <p dir="auto" className="mt-2 text-xs">{slide.viewers.slice(0, 6).map(viewer => viewer.name).join(' · ')}</p>}
           </div>
-
-          <div className="absolute inset-y-0 right-4 z-20 hidden items-center sm:flex">
-            <button
-              type="button"
-              onClick={handleNext}
-              className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/18"
-              aria-label={t('story.goToNext')}
-            >
-              <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
-                <path
-                  d="m9 6 6 6-6 6"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-          </div>
-        </div>
+          {slide.isOwn && onDeleteStory && <button type="button" className={BUTTON} disabled={String(isDeletingStoryId) === String(slide.id)} onClick={() => onDeleteStory(slide)}>{t('common.delete')}</button>}
+        </footer>
       </div>
+    </dialog>, document.body)
+}
+
+function StoryMedia({ slide, stopped, muted, slides, index, onSeen, onEnd, gestures }) {
+  const { t } = useI18n()
+  const video = useRef(null)
+  const seen = useRef(false)
+  const [ready, setReady] = useState(!slide.mediaUrl)
+  const [failed, setFailed] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const isVideo = slide.mediaKind === 'video' && Boolean(slide.mediaUrl)
+
+  useEffect(() => {
+    if (ready && !failed && !stopped && !seen.current) {
+      seen.current = true
+      onSeen?.(slide)
+    }
+  }, [ready, failed, stopped, slide, onSeen])
+
+  useEffect(() => {
+    const element = video.current
+    if (!element) return
+    if (stopped) element.pause()
+    else element.play().catch(() => {})
+  }, [stopped])
+
+  return <>
+    <div aria-hidden="true" className="yz-story-progress">
+      {slides.map((entry, position) => <div key={entry.id} className="flex-1 overflow-hidden rounded-full bg-white/25">
+        {position <= index && <div className="h-full bg-violet-200"
+          style={position < index ? { width: '100%' } : getProgressStyle(isVideo, progress, ready && !failed, stopped)}
+          onAnimationEnd={position === index ? onEnd : undefined} />}
+      </div>)}
     </div>
-  )
-
-  if (typeof document === 'undefined') {
-    return viewer
-  }
-
-  return createPortal(viewer, document.body)
-}
-
-function getActiveStory(stories, activeStoryIndex) {
-  if (activeStoryIndex === null) {
-    return null
-  }
-
-  return stories[activeStoryIndex] ?? null
-}
-
-function getStoryLabel(story, activeStoryIndex, storiesCount) {
-  if (!story) {
-    return ''
-  }
-
-  return `${activeStoryIndex + 1} / ${storiesCount}`
-}
-
-function getStoriesCount(stories) {
-  return stories.length
-}
-
-function handleViewerShortcut(event, handleNext, handlePrevious, onClose) {
-  if (event.key === 'Escape') {
-    onClose()
-  }
-
-  if (event.key === 'ArrowRight') {
-    handleNext()
-  }
-
-  if (event.key === 'ArrowLeft') {
-    handlePrevious()
-  }
-}
-
-function getSlideDuration(currentSlide, videoTiming) {
-  if (currentSlide?.mediaKind !== 'video') {
-    return IMAGE_DURATION_MS
-  }
-
-  if (currentSlide?.id !== videoTiming.storyId) {
-    return VIDEO_DURATION_MS
-  }
-
-  return videoTiming.durationMs || VIDEO_DURATION_MS
-}
-
-function getTouchClientY(event) {
-  const currentY = event.touches?.[0]?.clientY
-
-  if (typeof currentY !== 'number') {
-    return null
-  }
-
-  return currentY
-}
-
-function getDragOffsetY(startY, currentY) {
-  const delta = Math.max(0, currentY - startY)
-
-  return Math.min(170, delta)
-}
-
-function shouldCloseFromDrag(dragOffsetY) {
-  return dragOffsetY > 120
-}
-
-function isPauseKey(key) {
-  return key === ' ' || key === 'Enter'
-}
-
-function getSlideAuthorName(currentSlide, story) {
-  return currentSlide.authorName ?? story.title
-}
-
-function getSlideSubtitle(currentSlide, story) {
-  const subtitle = [
-    currentSlide.location,
-    currentSlide.createdAt ? formatDate(currentSlide.createdAt) : null,
-  ]
-    .filter(Boolean)
-    .join(' - ')
-
-  return subtitle || story.caption
-}
-
-function getViewsLabel(viewsCount = 0, t) {
-  const normalizedViewsCount = viewsCount ?? 0
-
-  if (normalizedViewsCount > 1) {
-    return t('story.viewsCountPlural', { count: normalizedViewsCount })
-  }
-
-  return t('story.viewsCount', { count: normalizedViewsCount })
-}
-
-function isDeletingSlide(isDeletingStoryId, currentSlide) {
-  return String(isDeletingStoryId) === String(currentSlide.id)
-}
-
-function getDeleteButtonLabel(isDeletingCurrentSlide, t) {
-  if (isDeletingCurrentSlide) {
-    return t('common.deleting')
-  }
-
-  return t('common.delete')
-}
-
-function getProgressWidth(index, activeSlideIndex) {
-  if (index < activeSlideIndex) {
-    return '100%'
-  }
-
-  return '0%'
-}
-
-function getProgressAnimation(index, activeSlideIndex, slideDuration) {
-  if (index === activeSlideIndex) {
-    return `story-progress ${slideDuration}ms linear forwards`
-  }
-
-  return 'none'
-}
-
-function renderProgressBar(slide, index, activeSlideIndex, slideDuration, isPaused) {
-  return (
-    <div
-      key={slide.id}
-      className="h-1 flex-1 overflow-hidden rounded-full bg-white/18"
-    >
-      <div
-        className="h-full rounded-full bg-white/92"
-        style={{
-          width: getProgressWidth(index, activeSlideIndex),
-          animation: getProgressAnimation(index, activeSlideIndex, slideDuration),
-          animationPlayState: isPaused ? 'paused' : 'running',
-        }}
-      />
+    <div className="yz-story-media" {...gestures}>
+      {failed && <p role="alert" className="m-auto px-6 text-center">{t('post.mediaUnavailable')}</p>}
+      {!failed && !slide.mediaUrl && <p dir="auto" className="m-auto max-h-[50dvh] overflow-auto whitespace-pre-wrap break-words px-8 text-center text-2xl font-semibold">{slide.body || slide.title}</p>}
+      {!failed && slide.mediaUrl && (isVideo
+        ? <video ref={video} src={slide.mediaUrl} muted={muted} playsInline preload="auto" onPlaying={() => setReady(true)}
+            onTimeUpdate={({ currentTarget }) => setProgress(currentTarget.duration ? currentTarget.currentTime / currentTarget.duration : 0)}
+            onEnded={onEnd} onError={() => setFailed(true)} aria-label={slide.title} />
+        : <img src={slide.mediaUrl} alt={slide.title} onLoad={() => setReady(true)} onError={() => setFailed(true)} />)}
+      {!ready && !failed && <span role="status" className="pointer-events-none absolute inset-0 grid place-items-center">{t('common.loading')}</span>}
     </div>
-  )
+  </>
 }
 
-function getNormalizedVideoDuration(durationInSeconds) {
-  if (!Number.isFinite(durationInSeconds) || durationInSeconds <= 0) {
-    return VIDEO_DURATION_MS
-  }
-
-  const normalizedDuration = Math.round(durationInSeconds * 1000)
-
-  return Math.min(
-    MAX_VIDEO_DURATION_MS,
-    Math.max(MIN_VIDEO_DURATION_MS, normalizedDuration),
-  )
+function getProgressStyle(isVideo, progress, ready, stopped) {
+  if (isVideo) return { width: `${progress * 100}%` }
+  return { width: 0, animationName: ready ? 'story-progress' : 'none', animationDuration: '5000ms', animationTimingFunction: 'linear', animationFillMode: 'forwards', animationPlayState: stopped ? 'paused' : 'running' }
 }
 
-function handleVideoMetadataLoaded(event, currentSlide, setVideoTiming) {
-  setVideoTiming({
-    storyId: String(currentSlide.id),
-    durationMs: getNormalizedVideoDuration(event.currentTarget.duration),
-  })
-}
-
-function renderSlideMedia(currentSlide, setVideoTiming) {
-  if (!currentSlide.mediaUrl) {
-    return (
-      <div
-        className={`h-full w-full ${currentSlide.surfaceClass ?? 'bg-[linear-gradient(180deg,#7c3aed,#a855f7,#ddd6fe)]'}`}
-      />
-    )
-  }
-
-  if (currentSlide.mediaKind === 'video') {
-    return (
-      <video
-        key={currentSlide.id}
-        src={currentSlide.mediaUrl}
-        autoPlay
-        muted
-        playsInline
-        preload="metadata"
-        onLoadedMetadata={(event) => handleVideoMetadataLoaded(event, currentSlide, setVideoTiming)}
-        className="h-full w-full object-cover"
-      />
-    )
-  }
-
-  return (
-    <img
-      src={currentSlide.mediaUrl}
-      alt={currentSlide.title}
-      className="h-full w-full object-cover"
-    />
-  )
-}
-
-const storyIdPropType = PropTypes.oneOfType([PropTypes.string, PropTypes.number])
-const viewerPropType = PropTypes.shape({
-  id: storyIdPropType,
-  name: PropTypes.string,
-  avatar: PropTypes.string,
+const slideType = PropTypes.shape({
+  id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+  title: PropTypes.string, body: PropTypes.string, mediaUrl: PropTypes.string,
+  mediaKind: PropTypes.string, authorName: PropTypes.string, authorAvatar: PropTypes.string,
+  createdAt: PropTypes.string, location: PropTypes.string, tags: PropTypes.arrayOf(PropTypes.string),
+  isOwn: PropTypes.bool, viewsCount: PropTypes.number, viewers: PropTypes.arrayOf(PropTypes.shape({ name: PropTypes.string })),
 })
-const slidePropType = PropTypes.shape({
-  id: storyIdPropType,
-  title: PropTypes.string,
-  body: PropTypes.string,
-  authorName: PropTypes.string,
-  authorAvatar: PropTypes.string,
-  location: PropTypes.string,
-  createdAt: PropTypes.string,
-  mediaUrl: PropTypes.string,
-  mediaKind: PropTypes.string,
-  surfaceClass: PropTypes.string,
-  tags: PropTypes.arrayOf(PropTypes.string),
-  isOwn: PropTypes.bool,
-  isViewed: PropTypes.bool,
-  viewsCount: PropTypes.number,
-  viewers: PropTypes.arrayOf(viewerPropType),
-})
-const storyPropType = PropTypes.shape({
-  id: storyIdPropType,
-  title: PropTypes.string,
-  caption: PropTypes.string,
-  slides: PropTypes.arrayOf(slidePropType).isRequired,
-})
-
-StoryViewer.propTypes = {
-  stories: PropTypes.arrayOf(storyPropType).isRequired,
-  activeStoryIndex: PropTypes.number,
-  onChangeStory: PropTypes.func.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onStorySeen: PropTypes.func,
-  onDeleteStory: PropTypes.func,
-  isDeletingStoryId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-}
+const storyType = PropTypes.shape({ id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]), title: PropTypes.string, caption: PropTypes.string, slides: PropTypes.arrayOf(slideType).isRequired })
+const handlers = { activeStoryIndex: PropTypes.number, onChangeStory: PropTypes.func.isRequired, onClose: PropTypes.func.isRequired, onStorySeen: PropTypes.func, onDeleteStory: PropTypes.func, isDeletingStoryId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]) }
+StoryViewer.propTypes = { stories: PropTypes.arrayOf(storyType).isRequired, ...handlers }
+OpenStoryViewer.propTypes = { story: storyType.isRequired, storiesCount: PropTypes.number.isRequired, ...handlers }
+StoryMedia.propTypes = { slide: slideType.isRequired, slides: PropTypes.arrayOf(slideType).isRequired, index: PropTypes.number.isRequired, stopped: PropTypes.bool.isRequired, muted: PropTypes.bool.isRequired, onSeen: PropTypes.func, onEnd: PropTypes.func.isRequired, gestures: PropTypes.object.isRequired }
 
 export default StoryViewer

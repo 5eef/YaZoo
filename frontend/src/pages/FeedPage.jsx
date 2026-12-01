@@ -32,6 +32,7 @@ import Button from '../components/ui/Button'
 import FollowButton from '../components/ui/FollowButton'
 import SkeletonBlock from '../components/ui/SkeletonBlock'
 import { useAuth } from '../hooks/useAuth'
+import { useHorizontalRail } from '../hooks/useHorizontalRail'
 import { useI18n } from '../hooks/useI18n'
 import { useVisiblePolling } from '../hooks/useVisiblePolling'
 import { asArray, extractDataArray, extractDataObject } from '../utils/apiData'
@@ -41,9 +42,7 @@ import {
   buildMarketplaceHighlights,
   buildOrganicFeedItems,
   buildStoryRowItems,
-  getStoryInitials,
   getStoryRingClass,
-  getStoryViewerKey,
   mapStoryGroupForViewer,
   updateStoryInGroups,
 } from '../utils/feed'
@@ -63,7 +62,7 @@ function FeedPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { user } = useAuth()
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const [posts, setPosts] = useState([])
   const [feedPage, setFeedPage] = useState(1)
   const [lastFeedPage, setLastFeedPage] = useState(1)
@@ -513,6 +512,8 @@ function FeedPage() {
     [storyGroups, t, user],
   )
 
+  const storyRail = useHorizontalRail(locale === 'ar', isStoriesLoading ? 4 : storyRowItems.length)
+
   const viewerStories = useMemo(
     () => asArray(storyGroups).map((group) => mapStoryGroupForViewer(group, t)),
     [storyGroups, t],
@@ -531,7 +532,6 @@ function FeedPage() {
     }),
     [communityHighlights, marketplaceHighlights, serviceHighlights, visiblePosts],
   )
-  const storyViewerKey = getStoryViewerKey(activeStoryIndex, viewerStories)
   const ownPosts = useMemo(
     () =>
       safePosts.filter((post) => String(post.author?.id) === String(user?.id)),
@@ -556,22 +556,16 @@ function FeedPage() {
           className={`${STORIES_ROW_CLASS} overflow-hidden rounded-[30px] border border-white/80 bg-white/88 p-4 shadow-[0_20px_48px_rgba(124,58,237,0.08)] backdrop-blur dark:border-violet-300/14 dark:bg-white/8`}
         >
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-violet-700 dark:text-violet-200">
-                {t('feed.quickShare')}
-              </p>
+            <h2 className="text-base font-semibold text-violet-950 dark:text-violet-100">{t('story.viewerLabel')}</h2>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" onClick={() => setIsStoryComposerOpen(true)}>{t('post.share')}</Button>
+              <Button variant="ghost" disabled={isStoriesLoading || storyRail.limits.start} onClick={() => storyRail.scroll(-1)} aria-label={t('story.previousStory')}>{locale === 'ar' ? '→' : '←'}</Button>
+              <Button variant="ghost" disabled={isStoriesLoading || storyRail.limits.end} onClick={() => storyRail.scroll(1)} aria-label={t('story.nextStory')}>{locale === 'ar' ? '←' : '→'}</Button>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsStoryComposerOpen(true)}
-              className="w-full rounded-full bg-violet-50 px-4 py-2 text-xs font-medium text-violet-700 transition hover:bg-violet-100 sm:w-auto"
-            >
-              {t('post.share')}
-            </button>
           </div>
 
           {isStoriesLoading ? (
-            <div className="yz-horizontal-scroll mt-4 pb-1">
+            <div ref={storyRail.ref} className="yz-horizontal-scroll mt-3 pb-1" tabIndex={0} role="group" aria-label={t('story.viewerLabel')}>
               {Array.from({ length: 4 }).map((_, index) => (
                 <div
                   key={`story-skeleton-${index}`}
@@ -584,7 +578,7 @@ function FeedPage() {
               ))}
             </div>
           ) : (
-            <div className="yz-horizontal-scroll mt-4 pb-1">
+            <div ref={storyRail.ref} className="yz-horizontal-scroll mt-3 pb-1" tabIndex={0} role="group" aria-label={t('story.viewerLabel')}>
               {storyRowItems.map((storyGroup) => (
                 <StoryCard
                   key={storyGroup.id}
@@ -863,7 +857,6 @@ function FeedPage() {
       ) : null}
 
       <StoryViewer
-        key={storyViewerKey}
         stories={viewerStories}
         activeStoryIndex={activeStoryIndex}
         onChangeStory={setActiveStoryIndex}
@@ -1007,55 +1000,32 @@ function StoryCard({ storyGroup, onOpen, onAddStory, t }) {
   const avatarName = storyGroup.user?.name ?? t('story.yourStory')
   const avatarSrc = storyGroup.user?.avatar ?? ''
 
+  const cover = storyGroup.stories?.[0]
+
   return (
-    <article data-testid={`story-group-${storyGroup.user?.id}`} className="min-w-[118px] snap-start sm:min-w-[132px]">
-      <button
-        type="button"
-        onClick={onOpen}
-        className="w-full rounded-[28px] border border-violet-100 bg-[linear-gradient(180deg,_rgba(255,255,255,0.98),_rgba(244,237,255,0.8))] p-4 text-center transition duration-200 hover:-translate-y-1 hover:border-violet-200 hover:shadow-[0_18px_36px_rgba(124,58,237,0.1)]"
-      >
-        <div className="mx-auto flex h-[84px] w-[84px] items-center justify-center">
-          <div
-            className={`relative rounded-full p-[3px] shadow-[0_12px_26px_rgba(124,58,237,0.18)] ${ringClass}`}
-          >
-            <div className="flex h-[78px] w-[78px] items-center justify-center rounded-full bg-white p-[4px]">
-              {avatarSrc ? (
-                <img
-                  src={avatarSrc}
-                  alt={avatarName}
-                  className="h-[66px] w-[66px] rounded-full border border-white object-cover shadow-[0_10px_22px_rgba(124,58,237,0.18)]"
-                />
-              ) : (
-                <span className="flex h-[66px] w-[66px] items-center justify-center rounded-full bg-[linear-gradient(135deg,#c4b5fd,#d8b4fe,#f5d0fe)] text-sm font-semibold text-violet-950 shadow-[0_10px_22px_rgba(124,58,237,0.12)]">
-                  {getStoryInitials(avatarName)}
-                </span>
-              )}
-            </div>
-            {storyGroup.isOwn ? (
-              <span className="absolute bottom-[2px] right-[2px] flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-violet-600 text-sm font-semibold text-white shadow-[0_8px_18px_rgba(124,58,237,0.34)]">
-                +
-              </span>
-            ) : null}
-          </div>
-        </div>
-
-        <p className="mt-3 text-sm font-semibold text-stone-900">
-          {storyGroup.title}
-        </p>
-        <p className="mt-1 text-xs text-stone-500">
-          {storyGroup.caption}
-        </p>
+    <article data-testid={`story-group-${storyGroup.user?.id}`} className="w-[112px] shrink-0 snap-start sm:w-[132px]">
+      <button type="button" data-spotlight onClick={onOpen}
+        className="relative isolate flex aspect-[3/5] w-full flex-col justify-between overflow-hidden rounded-2xl border border-violet-300/45 bg-[linear-gradient(155deg,#5b21b6,#261442)] p-2.5 text-start text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500">
+        <span className="pointer-events-none absolute inset-0 -z-10">
+          {cover?.mediaUrl && cover.mediaKind !== 'video' && <img src={cover.mediaUrl} alt="" loading="lazy" className="h-full w-full object-cover" />}
+          <span className="absolute inset-0 bg-gradient-to-t from-[#16092b]/95 via-transparent to-[#16092b]/35" />
+        </span>
+        <span className={`relative w-fit rounded-full p-0.5 ${ringClass}`}>
+          <Avatar name={avatarName} src={avatarSrc} size="sm" />
+        </span>
+        {cover?.mediaKind === 'video' && <span aria-hidden="true" className="m-auto rounded-full bg-black/30 px-3 py-2">?</span>}
+        {cover && !cover.mediaUrl && <span dir="auto" className="my-auto line-clamp-3 break-words text-sm font-medium">{cover.content}</span>}
+        {!hasStories && <span aria-hidden="true" className="m-auto text-3xl">+</span>}
+        <span>
+          <span dir="auto" className="line-clamp-2 break-words text-sm font-semibold">{storyGroup.title}</span>
+          <span className="text-xs text-violet-100">{storyGroup.caption}</span>
+        </span>
       </button>
-
-      {storyGroup.isOwn && hasStories && onAddStory ? (
-        <button
-          type="button"
-          onClick={onAddStory}
-          className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-violet-50 px-3 py-2 text-[11px] font-medium text-violet-700 transition hover:bg-violet-100"
-        >
+      {storyGroup.isOwn && hasStories && onAddStory && (
+        <button type="button" onClick={onAddStory} className="mt-1 min-h-11 w-full rounded-full bg-violet-50 px-2 text-xs font-semibold text-violet-800 hover:bg-violet-100">
           {t('story.addAnother')}
         </button>
-      ) : null}
+      )}
     </article>
   )
 }
@@ -1073,7 +1043,7 @@ function OrganicSuggestionCard({
     const isProcessing = processingId === `service-${service.id}`
 
     return (
-      <article className="rounded-[28px] border border-violet-100 bg-[linear-gradient(135deg,_rgba(255,255,255,0.98),_rgba(244,237,255,0.88))] p-5 shadow-[0_18px_42px_rgba(124,58,237,0.08)] dark:border-violet-300/14 dark:bg-[linear-gradient(135deg,_rgba(24,6,44,0.92),_rgba(8,5,13,0.96))]">
+      <article data-spotlight className="rounded-[28px] border border-violet-100 bg-[linear-gradient(135deg,_rgba(255,255,255,0.98),_rgba(244,237,255,0.88))] p-5 shadow-[0_18px_42px_rgba(124,58,237,0.08)] dark:border-violet-300/14 dark:bg-[linear-gradient(135deg,_rgba(24,6,44,0.92),_rgba(8,5,13,0.96))]">
         <p className="text-xs uppercase tracking-[0.18em] text-violet-700 dark:text-violet-200">
           {t('feed.recommendedService')}
         </p>

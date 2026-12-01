@@ -22,11 +22,22 @@ function trackPointer(event) {
   }
 }
 
+function positionSpotlight(event) {
+  trackPointer(event)
+  if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return
+  const card = event.target.closest('[data-spotlight]')
+  if (!card) return
+  const bounds = card.getBoundingClientRect()
+  card.style.setProperty('--spotlight-x', `${event.clientX - bounds.left}px`)
+  card.style.setProperty('--spotlight-y', `${event.clientY - bounds.top}px`)
+}
+
 if (window.matchMedia('(hover: hover)').matches) {
   document.documentElement.dataset.pointer = 'mouse'
 }
 
-window.addEventListener('pointerover', trackPointer, { passive: true, capture: true })
+window.addEventListener('pointerover', positionSpotlight, { passive: true, capture: true })
+window.addEventListener('pointermove', positionSpotlight, { passive: true, capture: true })
 window.addEventListener('pointerdown', trackPointer, { passive: true, capture: true })
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
