@@ -114,7 +114,14 @@ function AdminUsersPage() {
               <Meta label={t('common.city')} value={item.city || t('common.notProvided')} />
               <Meta label={t('common.country')} value={item.country || t('common.notProvided')} />
               <Meta label={t('common.createdAt')} value={formatDate(item.createdAt)} />
-              <Meta label={t('common.role')} value={item.isAdmin ? t('common.admin') : t('common.user')} />
+              <Meta
+                label={t('common.role')}
+                value={item.isAdmin === true ? (
+                  <span className="inline-flex rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-800 dark:bg-violet-300/20 dark:text-violet-100">
+                    Admin
+                  </span>
+                ) : t('common.user')}
+              />
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button
