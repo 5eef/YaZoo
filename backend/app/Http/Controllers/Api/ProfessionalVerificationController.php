@@ -208,6 +208,13 @@ class ProfessionalVerificationController extends Controller
 
         if (
             $status === 'approved'
+            && (int) $professionalVerification->user_id === (int) $request->user()->id
+        ) {
+            abort(403, 'An independent administrator must review this verification.');
+        }
+
+        if (
+            $status === 'approved'
             && $professionalVerification->business_type === 'veterinarian'
             && ! $professionalVerification->hasValidVeterinarianCredentials()
         ) {

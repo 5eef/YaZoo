@@ -43,6 +43,7 @@ use App\Http\Controllers\Api\VeterinarianController;
 use App\Http\Middleware\CountPilotConversions;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\RejectShowcaseRegistration;
 use App\Http\Middleware\SetApiLocale;
 use App\Http\Middleware\UseSanctumTokenFromCookie;
 use App\Support\Sms\SmsSender;
@@ -115,9 +116,9 @@ Route::middleware([ForceJsonResponse::class, SetApiLocale::class, EnsureFeatureE
 
     Route::prefix('auth')->group(function (): void {
         Route::post('/mobile/login', [MobileAuthController::class, 'login'])->middleware('throttle:login');
-        Route::post('/mobile/register', [MobileAuthController::class, 'register'])->middleware('throttle:10,1');
-        Route::post('/otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:otp-request');
-        Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+        Route::post('/mobile/register', [MobileAuthController::class, 'register'])->middleware(['throttle:10,1', RejectShowcaseRegistration::class]);
+        Route::post('/otp/request', [AuthController::class, 'requestOtp'])->middleware(['throttle:otp-request', RejectShowcaseRegistration::class]);
+        Route::post('/register', [AuthController::class, 'register'])->middleware(['throttle:10,1', RejectShowcaseRegistration::class]);
         Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
         Route::post('/password/forgot', [AuthController::class, 'requestPasswordReset'])
             ->middleware('throttle:5,1');

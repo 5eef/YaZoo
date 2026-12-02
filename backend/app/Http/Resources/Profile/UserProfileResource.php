@@ -52,7 +52,9 @@ class UserProfileResource extends JsonResource
                 ? round((float) $this->reviews_received_avg_rating, 1)
                 : null,
             'isPhoneVerified' => $this->hasVerifiedPhone(),
-            'isProfessionalVerified' => ! $isDemo && $this->hasApprovedProfessionalVerification(),
+            // Showcase accounts remain demo identities, but a verified badge is
+            // shown only when the latest record has a persisted admin approval.
+            'isProfessionalVerified' => $this->hasApprovedProfessionalVerification(),
             'professionalVerificationStatus' => $this->professionalVerificationStatus(),
             'isSuspended' => (bool) $this->is_suspended,
             'isBanned' => $this->banned_at !== null,

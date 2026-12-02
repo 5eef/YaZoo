@@ -15,8 +15,31 @@ class AdminMfaProfessionalReviewTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_professional_cannot_approve_own_verification_as_admin(): void
+    {
+        config(['auth.admin_mfa.enforced' => false]);
+        $adminProfessional = User::factory()->create(['is_admin' => true]);
+        $verification = ProfessionalVerification::query()->create([
+            'user_id' => $adminProfessional->id,
+            'business_type' => 'trainer',
+            'status' => 'pending',
+        ]);
+
+        Sanctum::actingAs($adminProfessional);
+        $this->patchJson("/api/admin/professional-verifications/{$verification->id}/status", [
+            'status' => 'approved',
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('professional_verifications', [
+            'id' => $verification->id,
+            'status' => 'pending',
+            'reviewed_by' => null,
+        ]);
+    }
+
     public function test_veterinarian_badge_requires_persisted_admin_review_behind_enforced_mfa(): void
     {
+        config(['operations.deployment_profile' => 'showcase']);
         config(['auth.admin_mfa.enforced' => true]);
         Storage::fake('private');
         Storage::disk('private')->put('professional-verifications/isolated-test.pdf', '%PDF-1.4 isolated synthetic fixture');
