@@ -20,7 +20,6 @@ use Database\Seeders\MarketplaceTestSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
@@ -60,7 +59,7 @@ class ShowcaseBootstrapTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
-    public function test_registered_user_and_veterinarian_can_relogin_after_completed_bootstrap_restart(): void
+    public function test_showcase_registration_stays_disabled_after_bootstrap_and_seeded_veterinarian_can_relogin(): void
     {
         Mail::fake();
         $arguments = ['--images' => $this->imagesPath, '--confirmation' => $this->confirmation];
@@ -70,21 +69,12 @@ class ShowcaseBootstrapTest extends TestCase
             'password' => 'Owner-Selected-Test-Password!', 'password_confirmation' => 'Owner-Selected-Test-Password!',
             'phone' => '+212600008777', 'country' => 'Maroc', 'city' => 'Agadir',
         ];
-        $this->postJson('/api/auth/register', $payload)->assertCreated();
-        $newUser = User::query()->where('email', $payload['email'])->sole();
-        $this->assertTrue(Hash::check($payload['password'], $newUser->password));
-        $this->assertFalse(Hash::check($this->password, $newUser->password));
-
-        $login = $this->postJson('/api/auth/login', [
-            'email' => $payload['email'], 'password' => $payload['password'],
-        ])->assertOk();
-        $token = Crypt::decryptString($login->getCookie('yazoo_api_token', false)->getValue());
-        $this->withHeader('Authorization', 'Bearer '.$token)->postJson('/api/auth/logout')->assertOk();
-        $this->assertDatabaseMissing('personal_access_tokens', ['token' => hash('sha256', explode('|', $token, 2)[1])]);
-        $this->flushHeaders();
-        $this->postJson('/api/auth/login', [
-            'email' => $payload['email'], 'password' => $payload['password'],
-        ])->assertOk();
+        $usersBeforeRegistration = User::query()->count();
+        $this->postJson('/api/auth/register', $payload)
+            ->assertStatus(503)
+            ->assertJsonPath('error', 'showcase.registration_disabled');
+        $this->assertSame($usersBeforeRegistration, User::query()->count());
+        $this->assertDatabaseMissing('users', ['email' => $payload['email']]);
 
         $before = DB::table('users')->orderBy('id')->get()->toJson();
         $counts = $this->showcaseCounts();
@@ -96,9 +86,6 @@ class ShowcaseBootstrapTest extends TestCase
         $this->assertStringContainsString('aucune ecriture', Artisan::output());
         $this->assertSame($before, DB::table('users')->orderBy('id')->get()->toJson());
         $this->assertSame($counts, $this->showcaseCounts());
-        $this->postJson('/api/auth/login', [
-            'email' => $payload['email'], 'password' => $payload['password'],
-        ])->assertOk();
         $this->postJson('/api/auth/login', [
             'email' => 'veterinaire.agadir@yazoo.test', 'password' => $this->password,
         ])->assertOk()->assertJsonPath('user.email', 'veterinaire.agadir@yazoo.test');

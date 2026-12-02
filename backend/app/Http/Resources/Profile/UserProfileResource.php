@@ -23,6 +23,8 @@ class UserProfileResource extends JsonResource
             || (bool) $request->user()?->is_admin;
         $isDemo = str_ends_with(strtolower((string) $this->email), '@yazoo.test')
             || config('operations.deployment_profile') === 'showcase';
+        $canShowProfessionalBadge = ! str_ends_with(strtolower((string) $this->email), '@yazoo.test')
+            && (config('operations.deployment_profile') !== 'showcase' || (bool) $this->is_admin);
 
         return [
             'id' => $this->id,
@@ -54,7 +56,7 @@ class UserProfileResource extends JsonResource
             'isPhoneVerified' => $this->hasVerifiedPhone(),
             // Showcase accounts remain demo identities, but a verified badge is
             // shown only when the latest record has a persisted admin approval.
-            'isProfessionalVerified' => $this->hasApprovedProfessionalVerification(),
+            'isProfessionalVerified' => $canShowProfessionalBadge && $this->hasApprovedProfessionalVerification(),
             'professionalVerificationStatus' => $this->professionalVerificationStatus(),
             'isSuspended' => (bool) $this->is_suspended,
             'isBanned' => $this->banned_at !== null,
