@@ -70,6 +70,11 @@ else
             --confirmation="${YAZOO_RELEASE_ADMIN_BOOTSTRAP_CONFIRMATION}"
     fi
 
+    if [ "${YAZOO_DEPLOYMENT_PROFILE:-}" = "showcase" ]; then
+        php artisan yazoo:ensure-showcase-media --missing-only \
+            --images="${YAZOO_SHOWCASE_IMAGES_PATH:-/opt/yazoo-showcase-images}"
+    fi
+
     sh /var/www/html/scripts/run-production-preflight.sh
 
     if [ "${YAZOO_RESET_RUNTIME_STATE:-false}" = "true" ]; then

@@ -5752,6 +5752,7 @@ messages.fr = deepMerge(messages.fr, {
   },
   compliance: {
     badges: {
+      showcaseAdmin: 'Administrateur officiel YaZoo',
       professionalApproved: 'Professionnel verifie par YaZoo',
       professionalRejected: 'Verification professionnelle rejetee',
       documentsPending: 'Documents en cours de verification',
@@ -5864,6 +5865,7 @@ messages.ar = deepMerge(messages.ar, {
   },
   compliance: {
     badges: {
+      showcaseAdmin: 'مسؤول YaZoo الرسمي',
       professionalApproved: 'مهني تم التحقق منه من طرف YaZoo',
       professionalRejected: 'تم رفض التحقق المهني',
       documentsPending: 'وثائق قيد التحقق',
@@ -5976,6 +5978,7 @@ messages.en = deepMerge(messages.en, {
   },
   compliance: {
     badges: {
+      showcaseAdmin: 'Official YaZoo administrator',
       professionalApproved: 'Professional verified by YaZoo',
       professionalRejected: 'Professional verification rejected',
       documentsPending: 'Documents under review',

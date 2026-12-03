@@ -71,7 +71,8 @@ export async function api<T>(path: string, locale: Locale, method = 'GET', body?
     }
     if (!response.ok) {
       const errors = payload && typeof payload === 'object' && 'errors' in payload ? payload.errors : {};
-      const code = payload && typeof payload === 'object' && 'code' in payload && payload.code === 'DEMO_BACKEND_WAKING' ? payload.code : payload && typeof payload === 'object' && 'error' in payload && payload.error === 'showcase.uploads_disabled' ? 'SHOWCASE_UPLOADS_DISABLED' : undefined;
+      const registrationClosed = payload && typeof payload === 'object' && 'error' in payload && payload.error === 'showcase.registration_disabled';
+      const code = registrationClosed ? 'SHOWCASE_REGISTRATION_DISABLED' : payload && typeof payload === 'object' && 'code' in payload && payload.code === 'DEMO_BACKEND_WAKING' ? payload.code : payload && typeof payload === 'object' && 'error' in payload && payload.error === 'showcase.uploads_disabled' ? 'SHOWCASE_UPLOADS_DISABLED' : undefined;
       const retryHeader = response.headers.get('Retry-After');
       const retryAfter = retryHeader && /^\d+$/.test(retryHeader) ? Math.min(Number(retryHeader), 300) : undefined;
       const fields = errors && typeof errors === 'object' && !Array.isArray(errors)

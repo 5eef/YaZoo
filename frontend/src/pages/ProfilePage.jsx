@@ -567,6 +567,7 @@ function ProfilePage() {
                     {profile?.name ?? user?.name}
                   </h2>
                   {!profile?.isDemo && (profile?.isPhoneVerified || (isOwnProfile && user?.isPhoneVerified)) ? <VerifiedPhoneBadge /> : null}
+                  {profile?.isShowcaseAdmin ? <ComplianceBadge type="showcaseAdmin" /> : null}
                   {profile?.isProfessionalVerified ? <ComplianceBadge type="professionalApproved" /> : null}
                   {profile?.isDemo ? <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-950">{t('startup.demoData')}</span> : null}
                 </div>

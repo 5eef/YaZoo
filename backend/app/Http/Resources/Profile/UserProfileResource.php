@@ -29,6 +29,7 @@ class UserProfileResource extends JsonResource
         return [
             'id' => $this->id,
             'isDemo' => $isDemo,
+            'isShowcaseAdmin' => config('operations.deployment_profile') === 'showcase' && (bool) $this->is_admin,
             'publicVeterinarians' => $this->whenLoaded('veterinarians', fn () => $this->veterinarians->map(fn ($vet) => ['id' => $vet->id, 'name' => $vet->name, 'city' => $vet->city])),
             'name' => $this->name,
             'email' => $canViewPrivateDetails ? $this->publicEmail() : null,

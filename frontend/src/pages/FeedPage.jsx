@@ -287,7 +287,6 @@ function FeedPage() {
         getErrorMessage(error, t('profile.likeError')),
       )
 
-      throw error
     } finally {
       setLikePendingIds((current) => current.filter((id) => id !== postId))
     }

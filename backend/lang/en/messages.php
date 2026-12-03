@@ -7,7 +7,7 @@ return [
         'login_throttled' => 'Too many attempts for this account. Try again in one minute.',
         'logout_success' => 'Signed out successfully.',
         'invalid_credentials' => 'The provided credentials are incorrect.',
-        'register_temporarily_unavailable' => 'Registration is temporarily unavailable. Try again in a few seconds.',
+        'register_temporarily_unavailable' => 'Registration is closed for this demo. Sign in with an existing demo account.',
         'invalid_phone' => 'Invalid phone number.',
         'otp_sms' => 'Your YaZoo code is: :code. It expires in :minutes minutes.',
         'otp_sent_login' => 'A sign-in code was sent by SMS.',

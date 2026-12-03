@@ -12,6 +12,7 @@ export class ApiError extends Error {
   }
 }
 export function errorKey(status: number, code?: string) {
+  if (code === 'SHOWCASE_REGISTRATION_DISABLED') return 'demoRegistrationClosed';
   if (code === 'CLIENT_ERROR' || code === 'INVALID_API_PATH') return 'unexpected';
   if (status === 503 && code === 'DEMO_BACKEND_WAKING') return 'demoBackendWaking';
   if (status === 409 && code === 'SHOWCASE_UPLOADS_DISABLED') return 'demoUploadsDisabled';

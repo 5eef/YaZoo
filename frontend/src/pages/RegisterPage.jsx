@@ -1,5 +1,5 @@
 import BrandLogo from '../components/ui/BrandLogo'
-import { useContext, useMemo, useState } from 'react'
+import { useContext, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 
 import { getGoogleAuthUrl, isGoogleAuthEnabled } from '../api/auth'
@@ -34,6 +34,8 @@ function RegisterPage() {
     country: '',
     city: '',
   })
+  const registrationNotice = useRef(null)
+  const [registrationClosed, setRegistrationClosed] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const smsAvailable = useSmsAvailability()
@@ -81,6 +83,11 @@ function RegisterPage() {
     try {
       await register(payload)
     } catch (error) {
+      if (error.response?.data?.error === 'showcase.registration_disabled') {
+        setRegistrationClosed(error.response.data.message)
+        registrationNotice.current.showModal()
+        return
+      }
       setErrorMessage(
         getErrorMessage(error, t('auth.register.failed')),
       )
@@ -100,6 +107,12 @@ function RegisterPage() {
 
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(168,85,247,0.18),_transparent_24%),radial-gradient(circle_at_bottom_right,_rgba(221,214,254,0.42),_transparent_24%),linear-gradient(180deg,_#fffaff_0%,_#f7f1ff_100%)] px-3 py-6 text-stone-950 sm:px-4 sm:py-8 dark:bg-[radial-gradient(circle_at_top_left,_rgba(124,58,237,0.34),_transparent_30%),radial-gradient(circle_at_bottom_right,_rgba(88,28,135,0.28),_transparent_28%),linear-gradient(180deg,_#090011_0%,_#13071f_55%,_#08000f_100%)] dark:text-violet-50">
+      <dialog ref={registrationNotice} aria-labelledby="showcase-registration-notice" className="m-auto max-w-sm rounded-2xl bg-white p-6 text-stone-950 backdrop:bg-black/50 dark:bg-[#12051f] dark:text-white">
+        <p id="showcase-registration-notice">{registrationClosed}</p>
+        <form method="dialog" className="mt-4">
+          <Button type="submit">{t('common.close')}</Button>
+        </form>
+      </dialog>
       <div className="mx-auto max-w-6xl">
         <Link to="/" className="mb-5 flex justify-center"><BrandLogo variant="full" className="h-40 w-40 rounded-2xl" /></Link>
         <div className="grid min-h-[calc(100vh-3rem)] w-full gap-5 sm:min-h-[calc(100vh-4rem)] sm:gap-6 lg:grid-cols-[1.02fr_0.98fr] lg:items-center">
