@@ -109,9 +109,9 @@ function RegisterPage() {
     <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(168,85,247,0.18),_transparent_24%),radial-gradient(circle_at_bottom_right,_rgba(221,214,254,0.42),_transparent_24%),linear-gradient(180deg,_#fffaff_0%,_#f7f1ff_100%)] px-3 py-6 text-stone-950 sm:px-4 sm:py-8 dark:bg-[radial-gradient(circle_at_top_left,_rgba(124,58,237,0.34),_transparent_30%),radial-gradient(circle_at_bottom_right,_rgba(88,28,135,0.28),_transparent_28%),linear-gradient(180deg,_#090011_0%,_#13071f_55%,_#08000f_100%)] dark:text-violet-50">
       <dialog ref={registrationNotice} aria-labelledby="showcase-registration-notice" className="m-auto max-w-sm rounded-2xl bg-white p-6 text-stone-950 backdrop:bg-black/50 dark:bg-[#12051f] dark:text-white">
         <p id="showcase-registration-notice">{registrationClosed}</p>
-        <form method="dialog" className="mt-4">
-          <Button type="submit">{t('common.close')}</Button>
-        </form>
+        <Button type="button" className="mt-4" onClick={() => registrationNotice.current.close()}>
+          {t('common.close')}
+        </Button>
       </dialog>
       <div className="mx-auto max-w-6xl">
         <Link to="/" className="mb-5 flex justify-center"><BrandLogo variant="full" className="h-40 w-40 rounded-2xl" /></Link>
