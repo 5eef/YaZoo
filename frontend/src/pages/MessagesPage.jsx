@@ -58,6 +58,7 @@ function MessagesPage() {
   const [isConversationLoading, setIsConversationLoading] = useState(false)
   const [isConversationSubmitting, setIsConversationSubmitting] = useState(false)
   const [isMessageSubmitting, setIsMessageSubmitting] = useState(false)
+  const messageSendInProgress = useRef(false)
   const directConversationTarget = useRef(null)
   const { refreshUnreadCount, latestNotification, realtimeStatus } = useNotifications()
 
@@ -132,8 +133,10 @@ function MessagesPage() {
 
         setSelectedConversation(conversation)
         setConversations((current) => upsertConversation(current, conversation))
-        if (!silent) await markConversationReadRequest(conversationId)
-        await refreshUnreadCount()
+        const markRead = silent ? Promise.resolve() : markConversationReadRequest(conversationId)
+        void markRead.catch(() => {})
+          .then(refreshUnreadCount)
+          .catch(() => {})
 
       } catch (error) {
         if (request !== conversationRequest.current) return
@@ -195,8 +198,10 @@ function MessagesPage() {
           setSelectedConversationId(conversation.id)
           setSelectedConversation(conversation)
           setMessageBody(requestedMessage)
-          await markConversationReadRequest(conversation.id)
-          await refreshUnreadCount()
+          void markConversationReadRequest(conversation.id)
+            .catch(() => {})
+            .then(refreshUnreadCount)
+            .catch(() => {})
 
           const nextSearchParams = new URLSearchParams(searchParams)
           nextSearchParams.set('conversation', String(conversation.id))
@@ -500,18 +505,16 @@ function MessagesPage() {
   const handleSendMessage = async (event) => {
     event.preventDefault()
 
-    if (!selectedConversation) {
-      return
-    }
-
+    const conversationId = selectedConversation?.id
+    const body = messageBody.trim()
+    if (!conversationId || conversationId !== selectedConversationId || !body || messageSendInProgress.current) return
+    messageSendInProgress.current = true
     setIsMessageSubmitting(true)
     setErrorMessage('')
     setSuccessMessage('')
 
     try {
-      const response = await createMessageRequest(selectedConversation.id, {
-        body: messageBody,
-      })
+      const response = await createMessageRequest(conversationId, { body })
 
       const message = extractDataObject(response, null)
       const conversationSummary = response.data.conversation
@@ -521,9 +524,7 @@ function MessagesPage() {
       }
 
       setSelectedConversation((current) => {
-        if (!current) {
-          return current
-        }
+        if (current?.id !== conversationId) return current
 
         return {
           ...current,
@@ -535,16 +536,17 @@ function MessagesPage() {
       setConversations((current) => upsertConversation(current, conversationSummary))
       setMessageBody('')
       setSuccessMessage(response.data.message)
-      await refreshUnreadCount()
+      void refreshUnreadCount().catch(() => {})
     } catch (error) {
       setErrorMessage(getErrorMessage(error, t('messages.sendError')))
     } finally {
+      messageSendInProgress.current = false
       setIsMessageSubmitting(false)
     }
   }
 
   const handleMessageKeyDown = (event) => {
-    if (event.key !== 'Enter' || event.shiftKey) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) {
       return
     }
 
@@ -971,7 +973,7 @@ function MessagesPage() {
                 </label>
 
                 <div className="mt-4 flex justify-stretch sm:justify-end">
-                  <Button type="submit" disabled={isMessageSubmitting} className="w-full sm:w-auto">
+                  <Button type="submit" disabled={isMessageSubmitting || !messageBody.trim()} className="w-full sm:w-auto">
                     {isMessageSubmitting ? t('common.sending') : t('messages.send')}
                   </Button>
                 </div>

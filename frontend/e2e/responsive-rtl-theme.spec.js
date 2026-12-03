@@ -197,6 +197,38 @@ test('resizing an active desktop chat opens the same thread, with a way back on 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
+test('a restored narrow thread can send while the mark-as-read request is still pending', async ({ page }) => {
+  const conversation = { id: 42, participant: { id: 7, name: 'Contact demo' }, messages: [] }
+  await page.setViewportSize({ width: 390, height: 800 })
+  await mockApi(page, true, conversation)
+  await setMode(page, { locale: 'fr', theme: 'light', dir: 'ltr' })
+  let release
+  const pendingRead = new Promise(resolve => { release = resolve })
+  await page.route('**/api/conversations/42/read', async route => {
+    await pendingRead
+    await json(route, {})
+  })
+  await page.route('**/api/conversations/42/messages', async route => {
+    const message = { id: 99, body: route.request().postDataJSON().body, isOwn: true, createdAt: new Date().toISOString() }
+    await json(route, { data: message, conversation, message: 'Message envoye' }, 201)
+  })
+  try {
+    await page.goto('/messages?conversation=42')
+    await page.reload()
+    const editor = page.getByPlaceholder('Ecrivez votre message...')
+    const send = editor.locator('xpath=ancestor::form').locator('button[type=submit]')
+    await expect(editor).toBeVisible()
+    await expect(send).toBeDisabled()
+    await editor.fill('  Message apres actualisation  ')
+    const response = page.waitForResponse(r => r.url().endsWith('/conversations/42/messages'))
+    await send.click()
+    expect((await response).request().postDataJSON()).toEqual({ body: 'Message apres actualisation' })
+    await expect(page.getByText('Message apres actualisation', { exact: true }).last()).toBeVisible()
+  } finally {
+    release()
+  }
+})
+
 test('desktop floating actions stay aligned and marketplace shortcut opens training', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await mockApi(page, true)
