@@ -126,7 +126,12 @@ export function AuthProvider({ children }) {
       if (event.key === SESSION_BARRIER) clearPrivateSession()
     }
     const handlePageShow = (event) => {
-      if (event.persisted || hasSessionBarrier()) clearPrivateSession()
+      if (hasSessionBarrier()) {
+        clearPrivateSession()
+      } else if (event.persisted) {
+        // Revalidate restored pages against the browser's current session cookie.
+        globalThis.location.reload()
+      }
     }
 
     globalThis.addEventListener?.(AUTH_SESSION_EXPIRED_EVENT, handleSessionExpired)

@@ -31,7 +31,7 @@ function MobileDockLink({ to, label, icon, badgeCount = 0, badgeLabel = '' }) {
     <NavLink
       to={to}
       className={({ isActive }) =>
-        `relative flex min-w-[56px] flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-medium transition ${
+        `relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-medium transition ${
           isActive
             ? 'bg-[linear-gradient(135deg,#7c3aed,#a855f7,#c4b5fd)] text-white shadow-[0_12px_24px_rgba(124,58,237,0.18)]'
             : 'text-stone-500 hover:bg-violet-50'
@@ -40,7 +40,7 @@ function MobileDockLink({ to, label, icon, badgeCount = 0, badgeLabel = '' }) {
     >
       <AppIcon name={icon} className="h-5 w-5" />
       {badgeCount > 0 ? <UnreadBadge label={badgeLabel}>{formatBadgeCount(badgeCount)}</UnreadBadge> : null}
-      <span className="max-w-[4.25rem] truncate whitespace-nowrap">{label}</span>
+      <span className="max-w-full truncate whitespace-nowrap">{label}</span>
     </NavLink>
   )
 }
@@ -52,7 +52,7 @@ function MobileDockProfileLink({ user, label }) {
     <NavLink
       to="/profile"
       className={({ isActive }) =>
-        `relative flex min-w-[56px] flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-medium transition ${
+        `relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-medium transition ${
           isActive
             ? 'bg-[linear-gradient(135deg,#7c3aed,#a855f7,#c4b5fd)] text-white shadow-[0_12px_24px_rgba(124,58,237,0.18)]'
             : 'text-stone-500 hover:bg-violet-50'
@@ -64,7 +64,7 @@ function MobileDockProfileLink({ user, label }) {
         src={user?.avatar || ''}
         className="h-5 w-5 border border-white/80 text-[10px]"
       />
-      <span className="max-w-[4.25rem] truncate whitespace-nowrap">{label}</span>
+      <span className="max-w-full truncate whitespace-nowrap">{label}</span>
     </NavLink>
   )
 }
@@ -75,11 +75,11 @@ function MobileDockPublishLink({ capability, t }) {
   return (
     <Link
       to={target}
-      className="flex min-w-[64px] flex-col items-center gap-1 rounded-[20px] bg-[linear-gradient(135deg,#7c3aed,#a855f7)] px-3 py-2 text-[11px] font-semibold text-white transition hover:brightness-105"
+      className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-[20px] bg-[linear-gradient(135deg,#7c3aed,#a855f7)] px-1 py-2 text-[11px] font-semibold text-white transition hover:brightness-105"
       aria-label={t('marketplace.publishShortcut')}
     >
       <AppIcon name="edit" className="h-5 w-5" />
-      <span className="max-w-[4.25rem] truncate whitespace-nowrap">{t('marketplace.publishShortcut')}</span>
+      <span className="max-w-full truncate whitespace-nowrap">{t('marketplace.publishShortcut')}</span>
     </Link>
   )
 }

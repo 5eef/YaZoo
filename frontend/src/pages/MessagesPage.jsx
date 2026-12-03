@@ -35,6 +35,9 @@ function MessagesPage() {
   const { user } = useAuth()
   const { isRtl, t } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
+  const hasThreadRoute = Number(searchParams.get('conversation')) > 0 || Number(searchParams.get('user')) > 0
+  const threadPanelRef = useRef(null)
+  const conversationRequest = useRef(0)
   const queryFromUrl = searchParams.get('q') ?? ''
   const [conversations, setConversations] = useState([])
   const [search, setSearch] = useState(queryFromUrl)
@@ -94,9 +97,24 @@ function MessagesPage() {
     [t],
   )
 
+  useEffect(() => {
+    if (hasThreadRoute && globalThis.matchMedia?.('(max-width: 1279px)').matches) {
+      threadPanelRef.current?.focus()
+    }
+  }, [hasThreadRoute])
+
   const openConversation = useCallback(
     async (conversationId, { updateQuery = true, silent = false } = {}) => {
+      const request = ++conversationRequest.current
       setSelectedConversationId(conversationId)
+      if (updateQuery) {
+        const nextSearchParams = new URLSearchParams(searchParams)
+        nextSearchParams.set('conversation', String(conversationId))
+        nextSearchParams.delete('user')
+        nextSearchParams.delete('email')
+        nextSearchParams.delete('message')
+        setSearchParams(nextSearchParams)
+      }
       if (!silent) setIsConversationLoading(true)
 
       if (!silent) {
@@ -108,7 +126,7 @@ function MessagesPage() {
         const response = await getConversationRequest(conversationId)
         const conversation = extractDataObject(response, null)
 
-        if (!conversation) {
+        if (request !== conversationRequest.current || !conversation) {
           return
         }
 
@@ -117,19 +135,13 @@ function MessagesPage() {
         if (!silent) await markConversationReadRequest(conversationId)
         await refreshUnreadCount()
 
-        if (updateQuery) {
-          const nextSearchParams = new URLSearchParams(searchParams)
-          nextSearchParams.set('conversation', String(conversationId))
-          nextSearchParams.delete('email')
-          nextSearchParams.delete('message')
-          setSearchParams(nextSearchParams)
-        }
       } catch (error) {
+        if (request !== conversationRequest.current) return
         setErrorMessage(
           getErrorMessage(error, t('messages.loadConversationError')),
         )
       } finally {
-        if (!silent) setIsConversationLoading(false)
+        if (request === conversationRequest.current) setIsConversationLoading(false)
       }
     },
     [refreshUnreadCount, searchParams, setSearchParams, t],
@@ -158,7 +170,7 @@ function MessagesPage() {
       requestedConversationId > 0 &&
       requestedConversationId !== selectedConversationId
     ) {
-      openConversation(requestedConversationId, { updateQuery: false, silent: true })
+      openConversation(requestedConversationId, { updateQuery: false })
       return
     }
 
@@ -542,7 +554,7 @@ function MessagesPage() {
 
   return (
     <section className="space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
-      <section className="overflow-hidden rounded-[30px] border border-white/80 bg-[radial-gradient(circle_at_top_left,_rgba(168,85,247,0.18),_transparent_28%),radial-gradient(circle_at_bottom_right,_rgba(221,214,254,0.56),_transparent_30%),linear-gradient(135deg,_rgba(255,255,255,0.98)_0%,_rgba(247,241,255,0.9)_48%,_rgba(237,233,254,0.84)_100%)] p-5 shadow-[0_24px_60px_rgba(124,58,237,0.1)] sm:rounded-[32px] sm:p-6">
+      <section className={`${hasThreadRoute ? 'hidden xl:block' : ''} overflow-hidden rounded-[30px] border border-white/80 bg-[radial-gradient(circle_at_top_left,_rgba(168,85,247,0.18),_transparent_28%),radial-gradient(circle_at_bottom_right,_rgba(221,214,254,0.56),_transparent_30%),linear-gradient(135deg,_rgba(255,255,255,0.98)_0%,_rgba(247,241,255,0.9)_48%,_rgba(237,233,254,0.84)_100%)] p-5 shadow-[0_24px_60px_rgba(124,58,237,0.1)] sm:rounded-[32px] sm:p-6`}>
         <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr] xl:items-center">
           <div>
             <p className="inline-flex rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-violet-700">
@@ -579,8 +591,8 @@ function MessagesPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[360px_1fr]">
-        <div className="space-y-6">
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+        <div className={`min-w-0 space-y-6 ${hasThreadRoute ? 'hidden xl:block' : ''}`}>
           <form
             onSubmit={handleCreateConversation}
             className="rounded-[30px] border border-white/80 bg-white/92 p-5 shadow-[0_20px_48px_rgba(124,58,237,0.08)]"
@@ -761,7 +773,7 @@ function MessagesPage() {
                       tabIndex={0}
                       onClick={() => openConversation(conversation.id)}
                       onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
+                        if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
                           event.preventDefault()
                           openConversation(conversation.id)
                         }
@@ -837,7 +849,12 @@ function MessagesPage() {
           </div>
         </div>
 
-        <div className="rounded-[30px] border border-white/80 bg-white/92 p-5 shadow-[0_20px_48px_rgba(124,58,237,0.08)]">
+        <div ref={threadPanelRef} tabIndex={-1} className={`min-w-0 scroll-mt-44 rounded-[30px] border border-white/80 bg-white/92 p-4 shadow-[0_20px_48px_rgba(124,58,237,0.08)] sm:p-5 ${hasThreadRoute ? '' : 'hidden xl:block'}`}>
+          {hasThreadRoute ? (
+            <Link to={search.trim() ? `/messages?q=${encodeURIComponent(search.trim())}` : '/messages'} className="mb-4 inline-flex rounded-xl border border-violet-200 px-3 py-2 text-sm font-semibold text-violet-800 xl:hidden">
+              {t('common.back')}
+            </Link>
+          ) : null}
           {isConversationLoading ? (
             <StateBox>{t('common.loading')}</StateBox>
           ) : null}
@@ -901,7 +918,7 @@ function MessagesPage() {
                       }`}
                     >
                       <div
-                        className={`max-w-[88%] rounded-[24px] px-4 py-3 shadow-sm sm:max-w-xl ${
+                        className={`min-w-0 max-w-[min(88%,36rem)] rounded-[24px] px-4 py-3 shadow-sm [overflow-wrap:anywhere] ${
                           message.isOwn
                             ? 'bg-[linear-gradient(135deg,#7c3aed,#a855f7,#c4b5fd)] text-white shadow-[0_16px_32px_rgba(124,58,237,0.18)]'
                             : 'bg-white text-stone-900 ring-1 ring-inset ring-violet-100'
