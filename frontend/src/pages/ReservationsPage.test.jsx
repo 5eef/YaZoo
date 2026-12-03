@@ -125,7 +125,11 @@ describe('ReservationsPage', () => {
 
     await screen.findByRole('heading', { name: 'Centre de commandes' })
 
-    await user.click(await screen.findByRole('button', { name: /Mes ventes \(1\)/ }))
+    expect(await screen.findByRole('button', { name: /Mes ventes \(1\)/, pressed: true })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Mes achats/ }))
+    expect(screen.queryByRole('button', { name: 'Approuver' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Mes ventes \(1\)/ }))
+
 
     expect(screen.getByText('Suivi')).toBeInTheDocument()
     expect(screen.getByText('Prochaine action')).toBeInTheDocument()

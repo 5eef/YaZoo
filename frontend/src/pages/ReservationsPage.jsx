@@ -26,7 +26,7 @@ function ReservationsPage() {
   const queryFromUrl = searchParams.get('q') ?? ''
   const [buyerReservations, setBuyerReservations] = useState([])
   const [sellerReservations, setSellerReservations] = useState([])
-  const [activeTab, setActiveTab] = useState('buyer')
+  const [selectedTab, setSelectedTab] = useState(null)
   const [search, setSearch] = useState(queryFromUrl)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
@@ -78,6 +78,7 @@ function ReservationsPage() {
     setSearch(queryFromUrl)
   }, [queryFromUrl])
 
+  const activeTab = selectedTab ?? (buyerReservations.length === 0 && sellerReservations.length > 0 ? 'seller' : 'buyer')
   const reservations =
     activeTab === 'buyer' ? buyerReservations : sellerReservations
   const visibleReservations = filterReservations(reservations, queryFromUrl)
@@ -212,10 +213,14 @@ function ReservationsPage() {
             <LinkButton to="/orders/history" variant="ghost" className="w-full sm:w-auto">
               {t('ordersUi.reservations.history')}
             </LinkButton>
+            <LinkButton to="/veterinarian-appointments" variant="ghost" className="w-full sm:w-auto">
+              {t('vetAppointments.nav')}
+            </LinkButton>
 
             <button
               type="button"
-              onClick={() => setActiveTab('buyer')}
+              aria-pressed={activeTab === 'buyer'}
+              onClick={() => setSelectedTab('buyer')}
               className={`w-full rounded-full px-4 py-2 text-sm font-medium transition sm:w-auto ${
                 activeTab === 'buyer'
                   ? 'bg-[linear-gradient(135deg,#7c3aed,#a855f7,#c4b5fd)] text-white shadow-[0_12px_24px_rgba(124,58,237,0.18)]'
@@ -227,7 +232,8 @@ function ReservationsPage() {
 
             <button
               type="button"
-              onClick={() => setActiveTab('seller')}
+              aria-pressed={activeTab === 'seller'}
+              onClick={() => setSelectedTab('seller')}
               className={`w-full rounded-full px-4 py-2 text-sm font-medium transition sm:w-auto ${
                 activeTab === 'seller'
                   ? 'bg-[linear-gradient(135deg,#7c3aed,#a855f7,#c4b5fd)] text-white shadow-[0_12px_24px_rgba(124,58,237,0.18)]'
