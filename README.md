@@ -42,7 +42,7 @@ Feed, photo and video posts, Stories, Reels, likes, comments, follows, communiti
 
 Community access is intended to remain free. Commissions of 3%, 5% and 8% on eligible commercial transactions are scenarios to validate, not active fees. Veterinary activities are excluded pending legal and professional review. No payment activation or revenue is claimed.
 
-The current architecture includes `frontend/` (React/Vite Web), `backend/` (Laravel API, PHP 8.4.1 minimum for the current lock), and `mobile/` (Expo/React Native Android). Mobile includes professional discovery, services, appointments, messages, Feed, Stories and Reels. Video posts share their identity and interactions between Feed and Reels; Stories remain distinct.
+The current architecture includes `frontend/` (React/Vite Web), `backend/` (Laravel API, PHP 8.4 validated in CI and Docker), and `mobile/` (Expo/React Native Android). Mobile includes professional discovery, services, appointments, messages, Feed, Stories and Reels. Video posts share their identity and interactions between Feed and Reels; Stories remain distinct.
 
 See [the final readiness report](docs/PRODUCTION_READINESS_AFWAJ_2026.md) for tested gates and remaining blockers. AFWAJ candidate readiness does not constitute approval for public production, CNDP compliance, or Google Play distribution.
 
@@ -70,7 +70,9 @@ The application uses French, Arabic, and English. Arabic pages set RTL direction
 
 ## Run locally
 
-Prerequisites: Git and Docker Desktop with Compose, or PHP 8.2+, Composer, Node.js 22.22+, npm, and a local MySQL-compatible service.
+Prerequisites: Git and Docker Desktop with Compose, or PHP 8.4, Composer, npm, and a local MySQL-compatible service. The frontend CI uses Node.js 22.23.4 and the mobile CI uses Node.js 24.22.1. Each application includes its own `.node-version`.
+
+Use `npm run build:public` from `frontend/` for a public deployment. Set `VITE_SITE_URL` to the deployment's HTTPS origin before building so that prerendered entry pages and the sitemap are generated.
 
 ### Docker Compose
 

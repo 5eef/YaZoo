@@ -23,9 +23,9 @@ fi
 chown -R www-data:www-data /var/lib/nginx /var/log/nginx /run/nginx storage bootstrap/cache
 
 # Docker creates stdout/stderr pipes for root. Nginx and PHP-FPM reopen these
-# paths while starting, so the non-root runtime user needs write permission.
-# This changes only the container log pipes, never application files or data.
-chmod a+w /dev/stdout /dev/stderr
+# paths while starting. Only root and the application group need write access.
+chgrp www-data /dev/stdout /dev/stderr
+chmod g+w,o-w /dev/stdout /dev/stderr
 
 if [ "${YAZOO_REQUIRE_PERSISTENT_STORAGE:-false}" = "true" ]; then
     chown -R www-data:www-data "${YAZOO_PERSISTENT_STORAGE_PATH}"

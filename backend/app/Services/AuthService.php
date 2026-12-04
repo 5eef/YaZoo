@@ -193,6 +193,12 @@ class AuthService
             }
 
             if (! $user) {
+                if (config('operations.deployment_profile') === 'showcase') {
+                    throw ValidationException::withMessages([
+                        'email' => [__('messages.auth.register_temporarily_unavailable')],
+                    ]);
+                }
+
                 $user = new User;
                 $user->fill([
                     'name' => $googleUser->getName() ?: Str::before($email, '@'),

@@ -13,6 +13,10 @@ import {
   getRouteSeo,
 } from '../src/components/seo/seoConfig.js'
 
+if (process.argv.includes('--require-site-url') && !SITE_URL) {
+  throw new Error('VITE_SITE_URL is required for a public build')
+}
+
 const frontendDirectory = path.resolve(import.meta.dirname, '..')
 const outputDirectory = path.resolve(
   frontendDirectory,

@@ -37,7 +37,7 @@ RUN npm ci --ignore-scripts
 COPY frontend/ ./
 RUN npm run build
 
-FROM nginx:1.30.6-alpine3.24@sha256:47928bf67eb62a1863cb08d9ecb52d3e704304ba614eaee17884204677702951
+FROM nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 
 ARG APP_VERSION=local
 ENV BACKEND_UPSTREAM=http://host.docker.internal:8000
@@ -53,13 +53,15 @@ COPY --from=build /app/frontend/dist /usr/share/nginx/html
 COPY LICENSE /usr/share/nginx/html/LICENSE.txt
 RUN set -eux; \
     if apk info --exists brotli-libs >/dev/null; then apk add --no-cache 'brotli-libs>=1.2.1-r0'; fi; \
-    apk upgrade --no-cache libcrypto3 libssl3 libexpat libuuid pcre2 tiff libx11; \
+    apk upgrade --no-cache busybox busybox-binsh ssl_client libcrypto3 libssl3 libexpat libuuid pcre2 tiff libx11; \
     if apk info --exists curl >/dev/null; then apk add --no-cache 'curl>=8.23.0-r0'; fi; \
     if apk info --exists libcurl >/dev/null; then apk add --no-cache 'libcurl>=8.23.0-r0'; fi; \
     printf '{"version":"%s"}\n' "$APP_VERSION" > /usr/share/nginx/html/version.json; \
     sed -i 's/listen  *80;/listen 8080;/' /etc/nginx/templates/default.conf.template; \
     sed -i 's!^[[:space:]]*pid[[:space:]].*;!pid /tmp/nginx.pid;!' /etc/nginx/nginx.conf; \
-    chown -R nginx:nginx /etc/nginx/conf.d /var/cache/nginx /usr/share/nginx/html
+    chown -R nginx:nginx /etc/nginx/conf.d /var/cache/nginx /usr/share/nginx/html \
+    && apk add --no-cache 'libxslt>=1.1.43-r4' 'musl-utils>=1.2.6-r3' 'musl>=1.2.6-r3' \
+    && if apk info --exists libxml2; then apk add --no-cache 'libxml2>=2.13.9-r5'; fi
 
 USER nginx
 

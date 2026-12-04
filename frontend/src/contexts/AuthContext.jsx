@@ -125,8 +125,28 @@ export function AuthProvider({ children }) {
     const handleStorage = (event) => {
       if (event.key === SESSION_BARRIER) clearPrivateSession()
     }
-    const handlePageShow = (event) => {
-      if (event.persisted || hasSessionBarrier()) clearPrivateSession()
+    const handlePageShow = async (event) => {
+      if (hasSessionBarrier()) {
+        clearPrivateSession()
+        return
+      }
+      if (!event.persisted || !isAuthenticated) return
+
+      const revision = ++authRevision.current
+      setIsBootstrapping(true)
+      try {
+        const { data } = await meRequest()
+        if (revision !== authRevision.current) return
+        if (data.user?.id !== user?.id) {
+          clearPrivateSession()
+          return
+        }
+        applyAuthenticatedUser(data.user)
+      } catch {
+        if (revision === authRevision.current) clearPrivateSession()
+      } finally {
+        if (revision === authRevision.current) setIsBootstrapping(false)
+      }
     }
 
     globalThis.addEventListener?.(AUTH_SESSION_EXPIRED_EVENT, handleSessionExpired)
@@ -138,7 +158,7 @@ export function AuthProvider({ children }) {
       globalThis.removeEventListener?.('storage', handleStorage)
       globalThis.removeEventListener?.('pageshow', handlePageShow)
     }
-  }, [clearPrivateSession])
+  }, [applyAuthenticatedUser, clearPrivateSession, isAuthenticated, user?.id])
 
   useEffect(() => {
     setMonitoringUser(user)

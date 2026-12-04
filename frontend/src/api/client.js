@@ -33,11 +33,27 @@ export const ensureCsrfCookie = () =>
     },
   })
 
-api.interceptors.request.use((config) => {
+let csrfRefresh
+
+function refreshCsrfCookie() {
+  csrfRefresh ??= ensureCsrfCookie().finally(() => { csrfRefresh = undefined })
+  return csrfRefresh
+}
+
+api.interceptors.request.use(async (config) => {
   config.sessionEpoch = getSessionEpoch()
+  const isMutation = !['get', 'head', 'options'].includes(String(config.method ?? 'get').toLowerCase())
+  if (isMutation && typeof document !== 'undefined' &&
+      new URL(config.baseURL, document.baseURI).origin === globalThis.location.origin &&
+      !/(?:^|;\s*)XSRF-TOKEN=[^;]+/.test(document.cookie)) {
+    await refreshCsrfCookie()
+    if (config.sessionEpoch !== getSessionEpoch()) {
+      throw new axios.CanceledError('Obsolete account request')
+    }
+  }
   // A demo mutation may still be processing behind the proxy at 30 seconds.
   // Wait for its response; never automatically replay a write.
-  if (!['get', 'head', 'options'].includes(String(config.method ?? 'get').toLowerCase()) && config.timeout === API_TIMEOUT_MS) config.timeout = 75000
+  if (isMutation && config.timeout === API_TIMEOUT_MS) config.timeout = 75000
   if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
     if (typeof config.headers?.delete === 'function') {
       config.headers.delete('Content-Type')
@@ -76,9 +92,19 @@ api.interceptors.response.use(
   (response) => response.config.sessionEpoch === getSessionEpoch()
     ? response
     : Promise.reject(new axios.CanceledError('Obsolete account response')),
-  (error) => {
+  async (error) => {
     if (error?.config && error.config.sessionEpoch !== getSessionEpoch()) {
       return Promise.reject(new axios.CanceledError('Obsolete account response'))
+    }
+    const config = error?.config
+    // This exact rejection comes from middleware before the controller runs.
+    if (config && !config.csrfRetried && error.response?.status === 419 &&
+        error.response.data?.message === 'Token CSRF invalide.') {
+      await refreshCsrfCookie()
+      if (config.sessionEpoch !== getSessionEpoch()) {
+        throw new axios.CanceledError('Obsolete account request')
+      }
+      return api.request({ ...config, csrfRetried: true })
     }
     if (shouldEmitAuthSessionExpired(error)) {
       globalThis.dispatchEvent?.(new CustomEvent(AUTH_SESSION_EXPIRED_EVENT))
@@ -115,7 +141,8 @@ function shouldShowGlobalErrorToast(error) {
     return false
   }
 
-  if (error?.response?.data?.code === 'DEMO_BACKEND_WAKING') {
+  if (error?.response?.data?.code === 'DEMO_BACKEND_WAKING' ||
+      error?.response?.data?.error === 'showcase.registration_disabled') {
     return false
   }
 

@@ -83,7 +83,7 @@ function ProductDetailPage() {
       }
     }
 
-    bootstrap()
+    void bootstrap()
 
     return () => {
       cancelled = true
@@ -159,6 +159,11 @@ function ProductDetailPage() {
         <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr] xl:items-center">
           <div>
             <div className="flex flex-wrap gap-3">
+              {canReserve ? (
+                <a href={`#${reservationPanelId}`} className="inline-flex items-center justify-center rounded-full bg-violet-700 px-4 py-2 text-center text-sm font-semibold text-white xl:hidden">
+                  {t('marketplace.reservation')}
+                </a>
+              ) : null}
               <LinkButton to="/marketplace/products" variant="ghost">
                 {t('marketplace.backToProducts')}
               </LinkButton>
@@ -296,7 +301,7 @@ function ProductDetailPage() {
             </div>
 
             {!product.isOwner ? (
-              <div id={reservationPanelId} className="space-y-4 rounded-[24px] border border-violet-100 bg-[linear-gradient(180deg,_rgba(255,255,255,0.98),_rgba(246,239,255,0.82))] p-4 pb-24 lg:pb-4">
+              <div id={reservationPanelId} tabIndex={-1} className="scroll-mt-44 space-y-4 rounded-[24px] border border-violet-100 bg-[linear-gradient(180deg,_rgba(255,255,255,0.98),_rgba(246,239,255,0.82))] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-stone-950">
@@ -322,13 +327,13 @@ function ProductDetailPage() {
                 </div>
 
                 {reservationError ? (
-                  <div className="rounded-[20px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                  <div role="alert" className="rounded-[20px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                     {reservationError}
                   </div>
                 ) : null}
 
                 {reservationSuccess ? (
-                  <div className="rounded-[20px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                  <div role="status" className="rounded-[20px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
                     {reservationSuccess}
                   </div>
                 ) : null}
@@ -467,21 +472,6 @@ function ProductDetailPage() {
           </div>
         </div>
       </article>
-      {!product.isOwner ? (
-        <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 grid gap-2 rounded-[24px] border border-white/70 bg-white/96 p-2 shadow-[0_20px_54px_rgba(35,13,68,0.2)] backdrop-blur-2xl sm:hidden">
-          <a
-            href={canReserve ? `#${reservationPanelId}` : '#main-content'}
-            className="inline-flex items-center justify-center rounded-full bg-[linear-gradient(135deg,#7c3aed,#a855f7)] px-4 py-3 text-sm font-semibold text-white"
-          >
-            {canReserve ? t('marketplace.reserveProduct') : t('common.details')}
-          </a>
-          {product.author?.id ? (
-            <LinkButton to={buildProductContactPath(product, t)} variant="secondary">
-              {t('marketplace.contactSeller')}
-            </LinkButton>
-          ) : null}
-        </div>
-      ) : null}
     </section>
   )
 }

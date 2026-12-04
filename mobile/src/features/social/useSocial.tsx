@@ -1,12 +1,11 @@
 import type { ReelsSnapshot } from '../../components/reels/ReelsScreen';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FeedScreen } from '../../components/feed/FeedScreen';
-import { EdgeSwipeBack } from '../../components/EdgeSwipeBack';
+import { NativeStoryViewer, type StoryEntry } from '../../components/feed/NativeStoryViewer';
 import { PostHeaderActions } from '../../components/PostHeaderActions';
 import { PostActions } from '../../components/PostActions';
 import { publicPostLink } from './reelsModel';
 import type { VideoPlayback } from '../../components/Media';
-import { BackButton } from '../../components/BackButton';
 import type { SearchResult } from './feedModel';
 import React, { useCallback, useRef, useState } from 'react';
 import { Alert, Image, Linking, Modal, Pressable, ScrollView, Share, Text, View } from 'react-native';
@@ -34,9 +33,9 @@ export function useSocial(locale: Locale, user: User | undefined, navigate: (scr
   const [communities, setCommunities] = useState<Community[]>([]);
   const [community, setCommunity] = useState<Community | null>(null);
   const [storyGroups, setStoryGroups] = useState<StoryGroup[]>([]);
-  const [story, setStory] = useState<Story | null>(null);
-  const [storyPlaylist, setStoryPlaylist] = useState<Story[]>([]);
+  const [storyPlaylist, setStoryPlaylist] = useState<StoryEntry[]>([]);
   const [storyIndex, setStoryIndex] = useState(0);
+  const story = storyPlaylist[storyIndex]?.story;
   const [products, setProducts] = useState<Product[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [content, setContent] = useState('');
@@ -67,7 +66,7 @@ export function useSocial(locale: Locale, user: User | undefined, navigate: (scr
   const reelsSnapshot = useRef<ReelsSnapshot | null>(null);
   const getReelsSnapshot = useCallback(() => reelsSnapshot.current, []);
   const saveReelsSnapshot = useCallback((value: ReelsSnapshot) => { reelsSnapshot.current = value; }, []);
-  const reset = useCallback(() => { reelsSnapshot.current = null; profileId.current = null; setPosts([]); setCommunities([]); setStoryGroups([]); setStoryPlaylist([]); setProducts([]); setNotifications([]); setReportPost(null); setReportDetails(''); setCommunityName(''); setCommunityDescription(''); setEditing(null); setNewStory(false); setReplyTo(null); setPage(1); setLastPage(1); setProfile(null); setEditingProfile(false); setSelectedPost(null); setCommunity(null); setStory(null); setContent(''); setComment(''); setAsset(null); setError(''); }, []);
+  const reset = useCallback(() => { reelsSnapshot.current = null; profileId.current = null; setPosts([]); setCommunities([]); setStoryGroups([]); setStoryPlaylist([]); setProducts([]); setNotifications([]); setReportPost(null); setReportDetails(''); setCommunityName(''); setCommunityDescription(''); setEditing(null); setNewStory(false); setReplyTo(null); setPage(1); setLastPage(1); setProfile(null); setEditingProfile(false); setSelectedPost(null); setCommunity(null); setContent(''); setComment(''); setAsset(null); setError(''); }, []);
   const clearError = useCallback(() => setError(''), []);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   async function run(action: () => Promise<void>) {
@@ -160,8 +159,25 @@ export function useSocial(locale: Locale, user: User | undefined, navigate: (scr
     const response = await api<{ data: Story }>(`/stories/${value.id}/view`, locale, 'POST');
     setStoryGroups(current => current.map(group => { const stories = group.stories.map(item => item.id === value.id ? { ...item, ...response.data, isViewed: true } : item); return { ...group, stories, hasUnviewed: stories.some(item => !item.isViewed && !item.isOwn) }; }));
   }
-  async function openStory(group: StoryGroup) { const first = group.stories[0]; if (!first) return; setStoryPlaylist(group.stories); setStoryIndex(0); setStory(first); await run(() => markStory(first)); }
-  async function changeStory(index: number) { const next = storyPlaylist[index]; setStoryIndex(index); setStory(next); await run(() => markStory(next)); }
+  function openStory(group: StoryGroup) {
+    const playlist = storyGroups.flatMap(item => item.stories.map(value => ({ story: value, author: item.user, groupId: item.id })));
+    const index = playlist.findIndex(item => item.groupId === group.id);
+    if (index < 0) return;
+    setStoryIndex(index);
+    setStoryPlaylist(playlist);
+  }
+  function moveStory(offset: number) {
+    const next = storyIndex + offset;
+    if (next < 0 || next >= storyPlaylist.length) setStoryPlaylist([]);
+    else setStoryIndex(next);
+  }
+  async function deleteStory(value: Story) {
+    await run(async () => {
+      await api(`/stories/${value.id}`, locale, 'DELETE');
+      setStoryPlaylist([]);
+      setStoryGroups((await api<Collection<StoryGroup>>('/stories', locale)).data);
+    });
+  }
   async function openResult(category: string, result: SearchResult) {
     if (category === 'veterinarians') { openVet(result.id); return; }
     if (category === 'users') { await openProfile(result.id); return; }
@@ -191,7 +207,9 @@ export function useSocial(locale: Locale, user: User | undefined, navigate: (scr
     else if (target === 'community') view = community ? <><Card><Media uri={community.imageUrl} label={community.name} /><Label>{community.name}</Label><Label muted>{community.description}</Label><Label small>{community.membersCount} {t('members')}</Label>{community.membershipStatus === 'pending' && <Label>{t('pending')}</Label>}{!community.isOwner && button(community.isMember ? t('leave') : t('join'), () => void run(async () => { await api(`/communities/${community.id}/${community.isMember ? 'leave' : 'join'}`, locale, community.isMember ? 'DELETE' : 'POST'); setCommunity((await api<{ data: Community }>(`/communities/${community.id}`, locale)).data); }), true)}{(community.isMember || community.isOwner) && button(t('publish'), () => { setNewStory(false); setEditing(null); navigate('create-post'); })}</Card>{posts.map(value => postCard(value))}{pager('community')}</> : <Empty label={t('empty')} />;
     else if (target === 'marketplace' || target === 'favorites') view = <>{target === 'marketplace' && <Card>{button(t('discover'), () => navigate('discover'))}{button(t('services'), () => navigate('services'), true)}{flags.animal_listings_public && button(t('animals'), () => void web('/marketplace/animals'), true)}</Card>}{products.map(value => { const item = value.item || value; if ('item' in value && !value.item) return null; return <Card key={value.id}><Media uri={item.imageUrl} label={item.name || item.title} /><Label>{item.name || item.title}</Label><Label muted>{item.description}</Label><Label small>{item.location}{item.price !== undefined ? ` · ${item.price} MAD` : ''}</Label>{button(t('favorites'), () => void run(async () => { const type = value.type || 'products'; const saved = target === 'favorites' || item.isFavorited; await api(saved ? `/favorites/${type}/${item.id}` : '/favorites', locale, saved ? 'DELETE' : 'POST', saved ? undefined : { type, id: item.id }); await load(target, page); }), true)}{button(t('viewWeb'), () => void web(`/marketplace/${value.type || 'products'}/${item.id}`), true)}</Card>; })}{!products.length && <Empty label={t('empty')} />}{pager(target)}</>;
     else if (target === 'notifications') view = <>{button(t('markRead'), () => void run(async () => { await api('/notifications/read-all', locale, 'POST'); await load('notifications'); }), true)}{notifications.map(value => <Card key={value.id}><Label>{value.title || value.message || value.body}</Label>{value.title && value.body && <Label muted>{value.body}</Label>}<Label small muted>{value.createdAt && new Date(value.createdAt).toLocaleString(locale)}</Label>{!value.isRead && button(t('markRead'), () => void run(async () => { await api(`/notifications/${value.id}/read`, locale, 'POST'); await load('notifications'); }), true)}</Card>)}{!notifications.length && <Empty label={t('empty')} />}{pager('notifications')}</>;
-    return <>{target !== 'feed' && !!error && <Card><Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 16 }}>{error}</Text>{button(t('retry'), () => void run(() => load(target)), true)}</Card>}{target !== 'feed' && busy && <Loading label={t('loading')} />}{story && <Modal visible animationType="fade" onRequestClose={() => setStory(null)}><EdgeSwipeBack onBack={() => setStory(null)}><SafeAreaView style={{ flex: 1, backgroundColor: colors.page }}><View style={{ flexDirection: 'row', alignItems: 'center' }}><Label>{t('stories')}</Label></View><ScrollView contentContainerStyle={{ padding: 16 }}><Label>{story.content}</Label><Media locale={locale} uri={story.mediaUrl} kind={story.mediaKind} fallback={t('mediaFailed')} /><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>{storyIndex > 0 && <BackButton rtl={locale === 'ar'} label={t('previous')} onPress={() => void changeStory(storyIndex - 1)} />}{storyIndex < storyPlaylist.length - 1 && <BackButton rtl={locale !== 'ar'} label={t('next')} onPress={() => void changeStory(storyIndex + 1)} />}</View>{story.isOwn && button(t('delete'), () => void run(async () => { await api(`/stories/${story.id}`, locale, 'DELETE'); setStory(null); setStoryGroups((await api<Collection<StoryGroup>>('/stories', locale)).data); }), true)}</ScrollView></SafeAreaView></EdgeSwipeBack></Modal>}{reactionPost && <Modal transparent animationType="fade" onRequestClose={() => setReactionPost(null)}><Pressable accessibilityRole="button" accessibilityLabel={t('close')} onPress={() => setReactionPost(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 24 }}><Card><View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>{(['like', 'love', 'happy', 'wow'] as const).map((reaction, index) => <Pressable key={reaction} accessibilityRole="button" accessibilityLabel={t(reaction)} onPress={() => { void react(reactionPost, reaction); setReactionPost(null); }} style={{ minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'center' }}><Text style={{ fontSize: 24 }}>{['👍', '❤️', '😊', '😮'][index]}</Text></Pressable>)}</View></Card></Pressable></Modal>}{reportPost !== null && <Modal transparent animationType="slide" onRequestClose={() => { if (!busy) setReportPost(null); }}><View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' }}><SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.page, maxHeight: '85%', borderTopLeftRadius: 24, borderTopRightRadius: 24 }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16 }}><Card><Label>{t('reportReason')}</Label>{(['offensive_content', 'scam', 'animal_welfare', 'other'] as const).map(reason => button(`${t(`reason_${reason}`)}${reportReason === reason ? ' ✓' : ''}`, () => setReportReason(reason), true))}<Input errors={fieldErrors.details} maxLength={2000} label={t('reportDetails')} value={reportDetails} onChangeText={setReportDetails} multiline />{!!error && <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text>}{button(t('report'), () => void run(async () => { await api('/reports', locale, 'POST', { reportable_type: 'post', reportable_id: reportPost, reason: reportReason, details: reportDetails }); setReportPost(null); setReportSent(true); }))}{button(t('close'), () => setReportPost(null), true)}</Card></ScrollView></SafeAreaView></View></Modal>}{reportSent && <Card><Label>{t('reportSent')}</Label></Card>}{view}</>;
+    return <>{target !== 'feed' && !!error && <Card><Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 16 }}>{error}</Text>{button(t('retry'), () => void run(() => load(target)), true)}</Card>}{target !== 'feed' && busy && <Loading label={t('loading')} />}{story && <NativeStoryViewer entries={storyPlaylist} index={storyIndex} locale={locale} onMove={moveStory}
+      onClose={() => setStoryPlaylist([])} onSeen={value => { void markStory(value).catch(() => {}); }}
+      onDelete={() => void deleteStory(story)} deleting={busy} />}{reactionPost && <Modal transparent animationType="fade" onRequestClose={() => setReactionPost(null)}><Pressable accessibilityRole="button" accessibilityLabel={t('close')} onPress={() => setReactionPost(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 24 }}><Card><View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>{(['like', 'love', 'happy', 'wow'] as const).map((reaction, index) => <Pressable key={reaction} accessibilityRole="button" accessibilityLabel={t(reaction)} onPress={() => { void react(reactionPost, reaction); setReactionPost(null); }} style={{ minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'center' }}><Text style={{ fontSize: 24 }}>{['👍', '❤️', '😊', '😮'][index]}</Text></Pressable>)}</View></Card></Pressable></Modal>}{reportPost !== null && <Modal transparent animationType="slide" onRequestClose={() => { if (!busy) setReportPost(null); }}><View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' }}><SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.page, maxHeight: '85%', borderTopLeftRadius: 24, borderTopRightRadius: 24 }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16 }}><Card><Label>{t('reportReason')}</Label>{(['offensive_content', 'scam', 'animal_welfare', 'other'] as const).map(reason => button(`${t(`reason_${reason}`)}${reportReason === reason ? ' ✓' : ''}`, () => setReportReason(reason), true))}<Input errors={fieldErrors.details} maxLength={2000} label={t('reportDetails')} value={reportDetails} onChangeText={setReportDetails} multiline />{!!error && <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text>}{button(t('report'), () => void run(async () => { await api('/reports', locale, 'POST', { reportable_type: 'post', reportable_id: reportPost, reason: reportReason, details: reportDetails }); setReportPost(null); setReportSent(true); }))}{button(t('close'), () => setReportPost(null), true)}</Card></ScrollView></SafeAreaView></View></Modal>}{reportSent && <Card><Label>{t('reportSent')}</Label></Card>}{view}</>;
   }
   function latestReelPost(post: Post) { return selectedPost?.id === post.id ? selectedPost : posts.find(value => value.id === post.id) || post; }
   function reelComments(post: Post) { return postCard(selectedPost?.id === post.id ? selectedPost : post, true, true); }

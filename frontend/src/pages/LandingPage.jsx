@@ -237,7 +237,7 @@ function LandingPage({ includeLivePreview = true }) {
           <ol className="mt-7 grid gap-4 sm:grid-cols-2 xl:mt-9 xl:grid-cols-5 xl:gap-5">
             {journeySteps.map((step, index) => (
               <li key={step.title} className="min-w-0">
-                <article className="h-full rounded-[26px] border border-violet-100 bg-[linear-gradient(180deg,_rgba(255,255,255,0.99),_rgba(244,237,255,0.82))] p-5 transition duration-200 hover:-translate-y-1 hover:border-violet-200 hover:shadow-[0_18px_40px_rgba(124,58,237,0.08)] dark:border-violet-300/16 dark:bg-[linear-gradient(135deg,_rgba(8,5,13,0.98),_rgba(24,11,43,0.96))]">
+                <article data-spotlight className="h-full rounded-[26px] border border-violet-100 bg-[linear-gradient(180deg,_rgba(255,255,255,0.99),_rgba(244,237,255,0.82))] p-5 transition duration-200 hover:-translate-y-1 hover:border-violet-200 hover:shadow-[0_18px_40px_rgba(124,58,237,0.08)] dark:border-violet-300/16 dark:bg-[linear-gradient(135deg,_rgba(8,5,13,0.98),_rgba(24,11,43,0.96))]">
                   <span
                     aria-hidden="true"
                     className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-900 dark:bg-violet-400/15 dark:text-violet-100"

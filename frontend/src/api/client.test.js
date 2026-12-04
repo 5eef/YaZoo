@@ -32,4 +32,45 @@ describe('api client', () => {
     )
     get.mockRestore()
   })
+
+  it('refreshes a missing CSRF cookie before concurrent same-origin writes', async () => {
+    document.cookie = 'XSRF-TOKEN=; Max-Age=0; path=/'
+    let finishRefresh
+    const get = vi.spyOn(axios, 'get').mockImplementationOnce(() => new Promise(resolve => {
+      finishRefresh = resolve
+    }))
+    const adapter = vi.fn(async config => ({ config, status: 200 }))
+
+    try {
+      const config = { baseURL: '/api', adapter }
+      const follow = api.post('/users/2/follow', {}, config)
+      const logout = api.post('/auth/logout', {}, config)
+      await vi.waitFor(() => expect(finishRefresh).toBeTypeOf('function'))
+      expect(adapter).not.toHaveBeenCalled()
+      finishRefresh({})
+      await Promise.all([follow, logout])
+      expect(get).toHaveBeenCalledTimes(1)
+      expect(adapter).toHaveBeenCalledTimes(2)
+    } finally {
+      get.mockRestore()
+    }
+  })
+  it('retries once after the server rejects an invalid token before writing', async () => {
+    document.cookie = 'XSRF-TOKEN=old; path=/'
+    const get = vi.spyOn(axios, 'get').mockResolvedValueOnce({})
+    const adapter = vi.fn(async config => {
+      throw { config, response: { status: 419, data: { message: 'Token CSRF invalide.' } } }
+    })
+
+    try {
+      await expect(api.post('/users/2/follow', {}, { baseURL: '/api', adapter }))
+        .rejects.toMatchObject({ response: { status: 419 } })
+      expect(get).toHaveBeenCalledTimes(1)
+      expect(adapter).toHaveBeenCalledTimes(2)
+    } finally {
+      document.cookie = 'XSRF-TOKEN=; Max-Age=0; path=/'
+      get.mockRestore()
+    }
+  })
+
 })

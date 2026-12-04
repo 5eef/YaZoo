@@ -60,7 +60,7 @@ class FeedApiTest extends TestCase
             ->assertJsonPath('data.0.tags.0', 'chiens');
     }
 
-    public function test_authenticated_user_can_create_post(): void
+    public function test_authenticated_user_can_create_read_update_and_delete_own_post(): void
     {
         Sanctum::actingAs(User::factory()->create(), ['*']);
 
@@ -80,6 +80,26 @@ class FeedApiTest extends TestCase
             'content' => 'Mon premier post backend.',
             'location' => 'Casablanca',
         ]);
+
+        $postId = $response->json('data.id');
+
+        $this->getJson('/api/posts')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $postId)
+            ->assertJsonPath('data.0.content', 'Mon premier post backend.');
+
+        $this->patchJson("/api/posts/{$postId}", ['content' => 'Publication modifiée.'])
+            ->assertOk()
+            ->assertJsonPath('data.content', 'Publication modifiée.');
+
+        $this->getJson('/api/posts')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $postId)
+            ->assertJsonPath('data.0.content', 'Publication modifiée.');
+
+        $this->deleteJson("/api/posts/{$postId}")->assertOk();
+        $this->assertDatabaseMissing('posts', ['id' => $postId]);
+        $this->getJson('/api/posts')->assertOk()->assertJsonCount(0, 'data');
     }
 
     public function test_profile_posts_are_paginated_by_author_without_exposing_private_posts(): void

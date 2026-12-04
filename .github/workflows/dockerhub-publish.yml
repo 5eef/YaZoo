@@ -22,6 +22,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Validate publication ref and SHA
+        id: publication
         shell: bash
         run: |
           set -euo pipefail
@@ -29,10 +30,12 @@ jobs:
             echo "::error::Docker images require the exact 40-character Git SHA."
             exit 1
           fi
-          if [ "$GITHUB_REF" != refs/heads/main ]; then
-            echo "::error::Official images must be built from the validated main branch."
-            exit 1
-          fi
+          case "$GITHUB_REF" in
+            refs/heads/main) tag="$GITHUB_SHA" ;;
+            refs/heads/demo/yazoo-20261130) tag="demo-$GITHUB_SHA" ;;
+            *) echo "::error::Publication is restricted to main and the YaZoo DEMO branch."; exit 1 ;;
+          esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
@@ -41,11 +44,13 @@ jobs:
 
       - name: Refuse reuse of published SHA tags
         shell: bash
+        env:
+          IMAGE_TAG: ${{ steps.publication.outputs.tag }}
         run: |
           set -euo pipefail
           for repository in yazoo-api-demo; do
             status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-              "https://hub.docker.com/v2/repositories/5eef/${repository}/tags/${GITHUB_SHA}/")
+              "https://hub.docker.com/v2/repositories/5eef/${repository}/tags/${IMAGE_TAG}/")
             if [ "$status" != 404 ]; then
               echo "::error::Cannot publish ${repository}: SHA tag exists or registry lookup failed (HTTP ${status}). Use a new reviewed commit."
               exit 1
@@ -60,19 +65,23 @@ jobs:
           load: true
           push: false
           build-args: APP_VERSION=${{ github.sha }}
-          tags: 5eef/yazoo-api-demo:${{ github.sha }}
+          tags: 5eef/yazoo-api-demo:${{ steps.publication.outputs.tag }}
 
       - name: Scan the exact showcase image before publication
+        env:
+          IMAGE_TAG: ${{ steps.publication.outputs.tag }}
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
             aquasec/trivy@sha256:cffe3f5161a47a6823fbd23d985795b3ed72a4c806da4c4df16266c02accdd6f \
-            image --severity CRITICAL,HIGH --exit-code 1 "5eef/yazoo-api-demo:${GITHUB_SHA}"
+            image --severity CRITICAL,HIGH --exit-code 1 "5eef/yazoo-api-demo:${IMAGE_TAG}"
 
       - name: Publish immutable showcase SHA and record digest
         shell: bash
+        env:
+          IMAGE_TAG: ${{ steps.publication.outputs.tag }}
         run: |
           set -euo pipefail
-          docker push "5eef/yazoo-api-demo:${GITHUB_SHA}" | tee /tmp/showcase-push.txt
+          docker push "5eef/yazoo-api-demo:${IMAGE_TAG}" | tee /tmp/showcase-push.txt
           digest=$(sed -n 's/.*digest: \(sha256:[0-9a-f]*\).*/\1/p' /tmp/showcase-push.txt)
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          echo "Image: 5eef/yazoo-api-demo:${GITHUB_SHA}@${digest}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Image: 5eef/yazoo-api-demo:${IMAGE_TAG}@${digest}" >> "$GITHUB_STEP_SUMMARY"

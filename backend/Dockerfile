@@ -38,7 +38,7 @@ RUN set -eux; \
         nginx \
         su-exec \
         'brotli-libs>=1.2.1-r0'; \
-    apk upgrade --no-cache libcrypto3 libssl3 openssl; \
+    apk upgrade --no-cache busybox busybox-binsh ssl_client libcrypto3 libssl3 openssl; \
     apk add --no-cache 'curl>=8.23.0-r0' 'libcurl>=8.23.0-r0'; \
     apk add --no-cache --virtual .build-deps \
         $PHPIZE_DEPS \
@@ -72,11 +72,12 @@ RUN set -eux; \
         storage/framework/views \
         storage/logs \
         bootstrap/cache; \
-    chown -R www-data:www-data storage bootstrap/cache /var/www/html
+    chown -R www-data:www-data storage bootstrap/cache
 
 COPY backend/startup.sh /usr/local/bin/yazoo-startup
 COPY backend/docker-entrypoint.sh /usr/local/bin/yazoo-entrypoint
-RUN chmod +x /usr/local/bin/yazoo-startup /usr/local/bin/yazoo-entrypoint
+RUN chmod +x /usr/local/bin/yazoo-startup /usr/local/bin/yazoo-entrypoint \
+    && apk add --no-cache 'libxml2>=2.13.9-r5' 'musl-utils>=1.2.6-r3' 'musl>=1.2.6-r3'
 
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

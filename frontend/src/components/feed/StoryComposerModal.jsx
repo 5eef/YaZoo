@@ -10,6 +10,8 @@ import { uploadError } from '../../utils/uploadValidation'
 
 function StoryComposerModal({
   isOpen,
+  errorMessage,
+  demoImageUrl,
   isSubmitting = false,
   onClose,
   onSubmit,
@@ -18,6 +20,7 @@ function StoryComposerModal({
   const [content, setContent] = useState('')
   const [location, setLocation] = useState('')
   const [mediaFile, setMediaFile] = useState(null)
+  const [isLoadingDemoImage, setIsLoadingDemoImage] = useState(false)
   const [mediaPreviewUrl, setMediaPreviewUrl] = useState('')
   const [mediaPreviewKind, setMediaPreviewKind] = useState('')
   const [localErrorMessage, setLocalErrorMessage] = useState('')
@@ -83,19 +86,34 @@ function StoryComposerModal({
       return
     }
 
-    if (mediaPreviewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(mediaPreviewUrl)
-    }
+    selectMedia(file)
+  }
 
+  function selectMedia(file) {
     setMediaFile(file)
     setMediaPreviewUrl(URL.createObjectURL(file))
     setMediaPreviewKind(file.type.startsWith('video/') ? 'video' : 'image')
     setLocalErrorMessage('')
   }
 
+  async function selectDemoImage() {
+    setIsLoadingDemoImage(true)
+    setLocalErrorMessage('')
+    try {
+      const response = await fetch(demoImageUrl)
+      const blob = await response.blob()
+      if (!response.ok || blob.type !== 'image/png') throw new Error('Demo image unavailable')
+      selectMedia(new File([blob], 'dresseur_chien.png', { type: blob.type }))
+    } catch {
+      setLocalErrorMessage(t('story.demoImageUnavailable'))
+    } finally {
+      setIsLoadingDemoImage(false)
+    }
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
-    if (mutationLock.current || isSubmitting) return
+    if (mutationLock.current || isSubmitting || isLoadingDemoImage) return
 
     if (!mediaFile) {
       setLocalErrorMessage(t('story.composerNeedsMedia'))
@@ -183,12 +201,18 @@ function StoryComposerModal({
                   </p>
                 </div>
 
+                {demoImageUrl ? (
+                  <Button type="button" variant="secondary" onClick={selectDemoImage} disabled={isSubmitting || isLoadingDemoImage}>
+                    {isLoadingDemoImage ? t('common.loading') : t('story.useDemoImage')}
+                  </Button>
+                ) : null}
                 <label className="inline-flex cursor-pointer items-center justify-center rounded-full border border-violet-100 bg-white px-4 py-2 text-sm font-medium text-violet-800 transition hover:bg-violet-50">
                   {t('feed.chooseFile')}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
                     onChange={handleMediaChange}
+                    disabled={isLoadingDemoImage || isSubmitting}
                     className="hidden"
                   />
                 </label>
@@ -226,9 +250,9 @@ function StoryComposerModal({
               </label>
             </div>
 
-            {localErrorMessage ? (
-              <div className="rounded-[24px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-                {localErrorMessage}
+            {localErrorMessage || errorMessage ? (
+              <div role="alert" className="rounded-[24px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                {localErrorMessage || errorMessage}
               </div>
             ) : null}
 
@@ -236,7 +260,7 @@ function StoryComposerModal({
               <Button type="button" variant="ghost" onClick={handleClose}>
                 {t('common.cancel')}
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button type="submit" disabled={isSubmitting || isLoadingDemoImage}>
                 {isSubmitting ? t('feed.publishing') : t('story.publishStory')}
               </Button>
             </div>
@@ -279,6 +303,8 @@ function renderMediaPreview(mediaPreviewUrl, mediaPreviewKind, t) {
 
 StoryComposerModal.propTypes = {
   isOpen: PropTypes.bool,
+  errorMessage: PropTypes.string,
+  demoImageUrl: PropTypes.string,
   isSubmitting: PropTypes.bool,
   onClose: PropTypes.func,
   onSubmit: PropTypes.func,

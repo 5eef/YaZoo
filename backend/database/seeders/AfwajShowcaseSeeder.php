@@ -18,14 +18,18 @@ class AfwajShowcaseSeeder extends Seeder
 {
     public const VIDEO_FILES = ['afwaj-reel-1.mp4', 'afwaj-reel-2.mp4'];
 
-    public static function ensureMedia(): void
+    public static function ensureMedia(bool $missingOnly = false): void
     {
         foreach (self::VIDEO_FILES as $file) {
+            $path = 'showcase/demo/'.$file;
+            if ($missingOnly && Storage::disk('public')->exists($path)) {
+                continue;
+            }
             $contents = file_get_contents(database_path('seeders/assets/social/'.$file));
             if ($contents === false || strlen($contents) > 250000 || substr($contents, 4, 4) !== 'ftyp') {
                 throw new RuntimeException('Media AFWAJ invalide: '.$file);
             }
-            Storage::disk('public')->put('showcase/demo/'.$file, $contents);
+            Storage::disk('public')->put($path, $contents);
         }
     }
 

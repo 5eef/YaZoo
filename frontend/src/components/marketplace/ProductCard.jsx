@@ -20,7 +20,7 @@ function ProductCard({ product, onDelete, onEdit }) {
   const gallery = uniqueUrls([product.imageUrl, ...(product.galleryUrls ?? [])])
 
   return (
-    <article className="overflow-hidden rounded-[28px] border border-white/80 bg-[linear-gradient(180deg,_rgba(255,255,255,0.99),_rgba(246,239,255,0.9))] shadow-[0_18px_42px_rgba(124,58,237,0.08)] dark:border-violet-300/14 dark:bg-[linear-gradient(180deg,_rgba(24,16,38,0.96),_rgba(36,20,61,0.92))]">
+    <article data-spotlight className="overflow-hidden rounded-[28px] border border-white/80 bg-[linear-gradient(180deg,_rgba(255,255,255,0.99),_rgba(246,239,255,0.9))] shadow-[0_18px_42px_rgba(124,58,237,0.08)] dark:border-violet-300/14 dark:bg-[linear-gradient(180deg,_rgba(24,16,38,0.96),_rgba(36,20,61,0.92))]">
       <div className="h-48 bg-stone-100 sm:h-60 md:h-72 lg:h-80">
         {gallery[0] ? (
           <img src={gallery[0]} alt={product.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />

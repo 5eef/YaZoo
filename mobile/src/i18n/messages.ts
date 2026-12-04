@@ -2,6 +2,8 @@ import { feedMessages } from './feed.ts';
 import { socialMessages } from './social.ts';
 export type Locale = 'fr' | 'ar' | 'en';
 const fr = {
+  demoRegistrationClosed: 'L’inscription est fermée sur cette démo. Utilisez un compte de démonstration existant.',
+  showcaseAdmin: 'Administrateur officiel YaZoo',
   demoBackendWaking: 'Le serveur de démonstration démarre. Réessayez dans quelques secondes.',
   ...socialMessages.fr,
   ...feedMessages.fr,
@@ -10,6 +12,8 @@ const fr = {
 };
 type Dictionary = Record<keyof typeof fr, string>;
 const en: Dictionary = {
+  demoRegistrationClosed: 'Registration is closed for this demo. Sign in with an existing demo account.',
+  showcaseAdmin: 'Official YaZoo administrator',
   demoBackendWaking: 'The demo server is starting. Try again in a few seconds.',
   ...socialMessages.en,
   ...feedMessages.en,
@@ -17,6 +21,8 @@ const en: Dictionary = {
   tagline: 'The world of animals, all in one place.', discover: 'Find a professional', appointments: 'Appointments', messages: 'Messages', settings: 'Profile and settings', login: 'Sign in', register: 'Create account', logout: 'Sign out', email: 'Email', password: 'Password', confirmation: 'Confirm password', name: 'Name', search: 'Search', city: 'City', specialty: 'Specialty', all: 'All cities', profile: 'View profile', back: 'Back', book: 'Request this slot', reason: 'Appointment reason', animal: 'Animal type', send: 'Send', message: 'Your message', contact: 'Contact professional', refresh: 'Refresh', empty: 'No results yet.', loading: 'Loading…', offline: 'Cannot connect. Check your network and retry.', unavailable: 'Backend unavailable. Try again later.', expired: 'Session expired. Sign in again.', forbidden: 'Action not permitted.', validation: 'Check the form fields.', limited: 'Too many requests. Try again later.', success: 'Request saved.', privacy: 'Privacy', terms: 'Terms of use', trust: 'Profile reviewed by YaZoo using supplied documents. This is not public certification.', services: 'Services', cancel: 'Cancel request', confirm: 'Accept', reject: 'Decline', complete: 'Complete', review: 'Publish review', rating: 'Rating from 1 to 5', comment: 'Comment', language: 'Language', pilot: 'Born in Morocco · Proposed Fez–Meknes pilot', restart: 'Restart the app to apply native layout direction.', demo: 'Demonstration profiles are not real partners.', status_pending: 'Pending', status_confirmed: 'Confirmed', status_rejected: 'Declined', status_cancelled: 'Cancelled', status_completed: 'Completed', retry: 'Retry', secure: 'Session kept in secure device storage.', consent: 'When creating an account, read our terms and privacy policy.', next: 'Next page', previous: 'Previous page'
 };
 const ar: Dictionary = {
+  demoRegistrationClosed: 'التسجيل مغلق في هذه النسخة التجريبية. استخدم حساباً تجريبياً موجوداً.',
+  showcaseAdmin: 'مسؤول YaZoo الرسمي',
   demoBackendWaking: 'خادم العرض التوضيحي قيد التشغيل. أعد المحاولة بعد بضع ثوانٍ.',
   ...socialMessages.ar,
   ...feedMessages.ar,

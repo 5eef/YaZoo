@@ -11,7 +11,7 @@ function VeterinarianCard({ veterinarian }) {
   const whatsappNumber = sanitizePhone(veterinarian.whatsapp || veterinarian.phone)
 
   return (
-    <article className="min-w-0 overflow-hidden rounded-[28px] border border-white/80 bg-[linear-gradient(180deg,_rgba(255,255,255,0.99),_rgba(246,239,255,0.9))] p-4 shadow-[0_18px_42px_rgba(124,58,237,0.08)] dark:border-violet-300/16 dark:bg-[linear-gradient(135deg,_rgba(5,3,10,0.98),_rgba(30,15,52,0.92))] sm:p-5">
+    <article data-spotlight className="min-w-0 overflow-hidden rounded-[28px] border border-white/80 bg-[linear-gradient(180deg,_rgba(255,255,255,0.99),_rgba(246,239,255,0.9))] p-4 shadow-[0_18px_42px_rgba(124,58,237,0.08)] dark:border-violet-300/16 dark:bg-[linear-gradient(135deg,_rgba(5,3,10,0.98),_rgba(30,15,52,0.92))] sm:p-5">
       {veterinarian.isDemo && <p className="mb-3 rounded-xl bg-amber-100 p-2 text-xs font-semibold text-amber-950">{t('startup.demoData')}</p>}
       <div className="flex min-w-0 gap-4">
         <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[24px] border border-violet-100 bg-violet-50 dark:border-violet-300/18 dark:bg-white/10">
@@ -34,7 +34,7 @@ function VeterinarianCard({ veterinarian }) {
           <p className="inline-flex max-w-full rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-800 dark:border-violet-300/18 dark:bg-white/10 dark:text-violet-50">
             {t('marketplaceBadges.veterinarianCategory')}
           </p>
-          <h3 className="mt-2 truncate text-lg font-semibold text-stone-950 dark:text-white">
+          <h3 dir="auto" className="mt-2 line-clamp-2 break-words text-lg font-semibold text-stone-950 dark:text-white">
             {veterinarian.name}
           </h3>
           {veterinarian.clinicName ? (

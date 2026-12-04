@@ -22,7 +22,11 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 const source = await readFile(new URL('../src/api/client.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace("'./errors'", JSON.stringify(new URL('../src/api/errors.ts', import.meta.url).href));
+const originalApiUrl = process.env.EXPO_PUBLIC_API_URL;
+process.env.EXPO_PUBLIC_API_URL = 'https://api.example.test/api';
 const client = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
+if (originalApiUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL;
+else process.env.EXPO_PUBLIC_API_URL = originalApiUrl;
 
 test('media Bearer headers stay on the configured API media origin', () => {
   client.configureSession('test-only-media-token', () => {});

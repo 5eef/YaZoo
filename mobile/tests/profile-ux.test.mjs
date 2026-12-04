@@ -122,7 +122,7 @@ test('profile menu wiring reuses uploads, edit PATCH, Settings navigation and ex
   const api=async (path,locale,method='GET',body)=>{requests.push({path,method,body});return path==='/legal/config'?{frontendUrl:'https://yazoo-showcase.pages.dev'}:path.startsWith('/users/')?{data:profile}:{data:[]};};
   const ui=Object.fromEntries(['Avatar','Button','Card','Empty','Input','Label','Loading'].map(n=>[n,n]));
   const h=harness('../src/features/social/useSocial.tsx',{
-    '../../components/feed/FeedScreen':{FeedScreen:'FeedScreen'},'../../components/EdgeSwipeBack':{EdgeSwipeBack:'EdgeSwipeBack'},
+    '../../components/feed/FeedScreen':{FeedScreen:'FeedScreen'},'../../components/feed/NativeStoryViewer':{NativeStoryViewer:'NativeStoryViewer'},'../../components/EdgeSwipeBack':{EdgeSwipeBack:'EdgeSwipeBack'},
     '../../components/PostHeaderActions':{PostHeaderActions:'PostHeaderActions'},'../../components/PostActions':{PostActions:'PostActions'},
     './reelsModel':{},'../../components/BackButton':{BackButton:'BackButton'},'../../components/ProfileHeader':{ProfileHeader:'ProfileHeader'},
     'expo-image-picker':{launchImageLibraryAsync:async(options)=>{assert.equal(options.quality,1);return {canceled:false,assets:[{uri:'file:///qa.png',fileName:'qa.png',mimeType:'image/png'}]};}},

@@ -55,16 +55,13 @@ function CookieConsentBanner() {
   }
 
   return (
-    <section className="fixed inset-x-3 bottom-3 z-[80] mx-auto max-w-4xl rounded-[26px] border border-violet-100/80 bg-white/96 p-4 text-start shadow-[0_24px_70px_rgba(35,13,68,0.22)] backdrop-blur-2xl dark:border-violet-300/16 dark:bg-[#140b22]/96 sm:p-5">
-      <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
+    <section className="fixed inset-x-3 bottom-3 z-[80] mx-auto max-h-[min(65dvh,24rem)] max-w-4xl overflow-y-auto rounded-[22px] border border-violet-100/80 bg-white/96 p-3 text-start shadow-[0_24px_70px_rgba(35,13,68,0.22)] backdrop-blur-2xl dark:border-violet-300/16 dark:bg-[#140b22]/96 sm:px-4">
+      <div className="grid gap-3 lg:grid-cols-[1fr_auto] lg:items-end">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-700 dark:text-violet-200">
-            {t('privacy.cookies.eyebrow')}
-          </p>
-          <h2 className="mt-2 text-lg font-semibold text-stone-950 dark:text-violet-50">
+          <h2 className="text-base font-semibold text-stone-950 dark:text-violet-50">
             {t('privacy.cookies.title')}
           </h2>
-          <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-violet-100/78">
+          <p className="mt-1 text-xs leading-5 text-stone-600 dark:text-violet-100/78">
             {t('privacy.cookies.description')}
           </p>
 
@@ -90,21 +87,22 @@ function CookieConsentBanner() {
           <button
             type="button"
             onClick={() => saveChoice(false)}
-            className="rounded-full border border-violet-100 bg-white px-4 py-2 text-sm font-semibold text-violet-900 transition hover:bg-violet-50 dark:border-violet-300/16 dark:bg-white/8 dark:text-violet-50 dark:hover:bg-white/12"
+            className="rounded-full border border-violet-100 bg-white px-3 py-2 text-xs font-semibold text-violet-900 transition hover:bg-violet-50 dark:border-violet-300/16 dark:bg-white/8 dark:text-violet-50 dark:hover:bg-white/12"
           >
             {t('privacy.cookies.acceptNecessary')}
           </button>
           <button
             type="button"
             onClick={() => setIsCustomizing((current) => !current)}
-            className="rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-950 transition hover:bg-amber-100 dark:border-amber-300/18 dark:bg-amber-400/10 dark:text-amber-100"
+            aria-expanded={isCustomizing}
+            className="rounded-full border border-violet-100 bg-white px-3 py-2 text-xs font-semibold text-violet-900 transition hover:bg-violet-50 dark:border-violet-300/16 dark:bg-white/8 dark:text-violet-50 dark:hover:bg-white/12"
           >
             {t('privacy.cookies.customize')}
           </button>
           <button
             type="button"
             onClick={() => saveChoice(true)}
-            className="rounded-full bg-[linear-gradient(135deg,#7c3aed,#a855f7,#c4b5fd)] px-4 py-2 text-sm font-semibold text-white shadow-[0_14px_28px_rgba(124,58,237,0.18)]"
+            className="rounded-full border border-violet-100 bg-white px-3 py-2 text-xs font-semibold text-violet-900 transition hover:bg-violet-50 dark:border-violet-300/16 dark:bg-white/8 dark:text-violet-50 dark:hover:bg-white/12"
           >
             {t('privacy.cookies.acceptAll')}
           </button>

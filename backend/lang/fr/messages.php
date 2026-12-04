@@ -7,7 +7,7 @@ return [
         'login_throttled' => 'Trop de tentatives pour ce compte. Reessayez dans une minute.',
         'logout_success' => 'Deconnexion reussie.',
         'invalid_credentials' => 'Les identifiants fournis sont incorrects.',
-        'register_temporarily_unavailable' => 'Inscription temporairement indisponible. Reessayez dans quelques secondes.',
+        'register_temporarily_unavailable' => 'L’inscription est fermée sur cette démo. Utilisez un compte de démonstration existant.',
         'invalid_phone' => 'Numero de telephone invalide.',
         'otp_sms' => 'Votre code YaZoo est : :code. Il expire dans :minutes minutes.',
         'otp_sent_login' => 'Un code de connexion a ete envoye par SMS.',
