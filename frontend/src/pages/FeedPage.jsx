@@ -596,7 +596,7 @@ function FeedPage() {
         </section>
       </div>
 
-      {storyErrorMessage ? (
+      {storyErrorMessage && !isStoryComposerOpen ? (
         <div className={FEED_GRID_CLASS}>
           <div role="alert" className={`${FEED_COLUMN_CLASS} rounded-[28px] border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700`}>
             {storyErrorMessage}
@@ -850,7 +850,15 @@ function FeedPage() {
         <StoryComposerModal
           isOpen={isStoryComposerOpen}
           isSubmitting={isStorySubmitting}
-          onClose={() => setIsStoryComposerOpen(false)}
+          errorMessage={storyErrorMessage}
+          demoImageUrl={globalThis.location?.hostname === 'yazoo-showcase.pages.dev'
+            && ['client.fes@yazoo.test', 'veterinaire.agadir@yazoo.test'].includes(user?.email)
+            ? '/storage/marketplace/demo/dresseur_chien.png'
+            : undefined}
+          onClose={() => {
+            setStoryErrorMessage('')
+            setIsStoryComposerOpen(false)
+          }}
           onSubmit={handleCreateStory}
         />
       ) : null}

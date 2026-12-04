@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import StoryComposerModal from './StoryComposerModal'
 import { I18nProvider } from '../../contexts/I18nContext'
@@ -26,4 +26,22 @@ it('prevents duplicate story submissions and preserves media after failure', asy
   expect(onSubmit).toHaveBeenCalledTimes(2)
   expect(onSubmit.mock.calls[1][0].media_file).toBe(file)
   await act(async () => reject(new Error('validation')))
+})
+
+it('publishes the built-in demo image and shows a server error inside the dialog', async () => {
+  const onSubmit = vi.fn().mockResolvedValue({})
+  const url = '/storage/marketplace/demo/dresseur_chien.png'
+  const fetchImage = vi.fn().mockResolvedValue({ ok: true, blob: async () => new Blob(['demo'], { type: 'image/png' }) })
+  vi.stubGlobal('fetch', fetchImage)
+  try {
+    render(<I18nProvider><StoryComposerModal isOpen demoImageUrl={url} errorMessage="Upload rejected" onClose={vi.fn()} onSubmit={onSubmit} /></I18nProvider>)
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Upload rejected')
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Use demo image' })))
+    expect(fetchImage).toHaveBeenCalledWith(url)
+    await act(async () => fireEvent.submit(dialog))
+    expect(onSubmit.mock.calls[0][0].media_file.name).toBe('dresseur_chien.png')
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
