@@ -64,11 +64,9 @@ Route::middleware([ForceJsonResponse::class, SetApiLocale::class, EnsureFeatureE
         'legalStatus' => config('legal.legal_status'),
         'address' => config('legal.address'),
         'ice' => config('legal.ice'),
-        'privacyContactEmail' => config('legal.privacy_contact_email'),
         'dataControllerName' => config('legal.data_controller_name'),
         'dataRetentionDays' => config('legal.data_retention_days'),
         'dataRequestResponseDays' => config('legal.data_request_response_days'),
-        'contactEmail' => config('services.contact.recipient'),
         'contactPhone' => config('services.contact.public_phone'),
         'contactWhatsapp' => config('services.contact.public_whatsapp'),
         'contactAvailable' => filled(config('services.contact.recipient'))
