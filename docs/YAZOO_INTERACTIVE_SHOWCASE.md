@@ -34,7 +34,7 @@ Le backend est une API Laravel; le Web utilise React et Vite; le client Mobile s
 
 Le dépôt contient des parcours pour le fil, les publications, les commentaires, les Stories, les profils et abonnements, la recherche, les communautés, les favoris, la messagerie, les notifications, la marketplace, les réservations et les rendez-vous vétérinaires. Les contrôles CI couvrent les parcours backend, Web, Mobile, vétérinaires, sociaux, médias privés et notifications dans des environnements isolés. Cela ne prouve pas leur activation ni leur disponibilité sur l'instance publique.
 
-L'inscription classique reste refusée par une garde backend du profil showcase. Elle n'a pas été ouverte, car la préparation publique de la confidentialité, des coordonnées de contact et de la suppression de compte n'a pas été vérifiée. Google OAuth reste désactivé dans le profil de démonstration. Les paiements sont désactivés; aucune carte ou transaction ne doit être demandée.
+Le code du commit `e06555a` autorise l'inscription email/mot de passe en profil showcase via `YAZOO_SHOWCASE_PUBLIC_REGISTRATION_ENABLED` (activé par le profil showcase et l'exemple de configuration). L'inscription exige l'accord aux conditions et à la politique de confidentialité; les consentements sont enregistrés avec des empreintes de contexte, sans adresse IP brute. Les nouveaux comptes restent non administrateurs. L'instance publique n'a pas encore reçu cette version: l'inscription hébergée n'est donc pas confirmée. La récupération email/SMS n'est pas annoncée comme opérationnelle sans fournisseur configuré. Google OAuth reste désactivé dans le profil de démonstration. Les paiements sont désactivés; aucune carte ou transaction ne doit être demandée.
 
 ## API, base SQL et sécurité
 
@@ -52,7 +52,7 @@ Une intégration de stockage objet compatible avec R2 est présente. L'exemple s
 
 ## CI/CD et tests
 
-GitHub Actions, run 36 du workflow `Publish Images to Docker Hub`, a terminé avec succès sur le commit `495b0abf11734e254eb94b548c78881e159bb72a`. Les jobs qualité, tests MySQL concurrency/GridFS, conteneurs/secrets et Mobile sont verts. Le workflow a publié `5eef/yazoo-api-demo:demo-495b0abf11734e254eb94b548c78881e159bb72a` après le scan Trivy CRITICAL/HIGH; son résumé consigne le digest immuable.
+GitHub Actions, run 37 du workflow `Publish Images to Docker Hub`, a terminé avec succès sur le commit `e06555ac62a0295f991d1c29d57757c1826ab37b`. Les jobs qualité, tests MySQL concurrency/GridFS, conteneurs/secrets et Mobile sont verts. Le workflow a publié `5eef/yazoo-api-demo:demo-e06555ac62a0295f991d1c29d57757c1826ab37b` après le scan Trivy CRITICAL/HIGH; son résumé consigne le digest immuable.
 
 La CI a exécuté 527 tests PHPUnit, les tests Web et Mobile, les smoke tests Playwright, les parcours isolés vétérinaires et sociaux/médias/notifications, les tests de concurrence MySQL sur une base jetable, les scans de dépendances/secrets/images et les builds Docker. Frontend local : 252 tests; Mobile local : 83 tests, vérification TypeScript et export Android.
 
@@ -60,7 +60,7 @@ Cette publication d'image n'est pas un déploiement Render. Aucun déploiement R
 
 ## Limites connues
 
-- Le compte d'inscription reste fermé en profil showcase jusqu'à validation de la notice de confidentialité, des coordonnées publiques et du parcours de suppression.
+- Le code d'inscription du nouveau commit est prêt, mais son activation sur le service public et les informations de confidentialité/contact restent à vérifier avant ouverture effective.
 - Render Free peut démarrer à froid; le service ne garantit pas une disponibilité permanente.
 - Les health checks publics, Reverb/WSS, R2 persistant et les parcours Web/Android hébergés restent à tester.
 - L'état de schéma/migration et la sauvegarde TiDB doivent être vérifiés avant toute opération distante.
