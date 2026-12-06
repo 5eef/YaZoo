@@ -22,7 +22,7 @@ flowchart LR
     Pages -->|Proxy HTTPS API| API
     API --> Auth[Sanctum]
     API --> SQL[(TiDB compatible MySQL)]
-    API -->|WebSocket configuré; WSS non validé de bout en bout| WS[Laravel Reverb]
+    API -->|WSS vérifié; livraison des événements entre comptes à confirmer| WS[Laravel Reverb]
     API -->|Stockage objet configuré| Media[Cloudflare R2]
     Actions[GitHub Actions] -->|CI et publication SHA| Image[Docker Hub]
     Image -->|déploiement Render| API
@@ -34,7 +34,7 @@ Le backend est une API Laravel; le Web utilise React et Vite; Android utilise Re
 
 Le code comprend le fil, les publications et leurs interactions, les Stories, les profils et abonnements, la recherche, les communautés, les favoris, la messagerie, les notifications, la marketplace, les réservations et les rendez-vous vétérinaires. La couverture dépend des parcours et des clients; consulter le [rapport de release](reports/YAZOO_FULL_INTERACTIVE_SHOWCASE_RELEASE.md) pour les résultats exacts.
 
-L'inscription email/mot de passe du profil showcase exige l'accord aux conditions et à la politique de confidentialité. Les consentements sont enregistrés avec leurs empreintes de contexte, sans adresse IP brute. Les comptes créés publiquement ne sont pas administrateurs. Les formulaires Web et Android utilisent les APIs existantes. La page d'inscription publique a été vérifiée; une inscription complète sur l'hôte n'a pas été soumise lors du smoke test de release.
+L'inscription email/mot de passe du profil showcase exige l'accord aux conditions et à la politique de confidentialité. Les consentements sont enregistrés avec leurs empreintes de contexte, sans adresse IP brute. Les comptes créés publiquement ne sont pas administrateurs. Les formulaires Web et Android utilisent les APIs existantes. Une inscription synthétique a été créée sur l'hôte, mais le scénario de QA s'est interrompu avant les parcours sociaux; une demande de suppression a été soumise et reste à traiter.
 
 La récupération par e-mail/SMS n'est pas annoncée comme opérationnelle sans fournisseur configuré. Google OAuth et les paiements restent désactivés. Aucune carte bancaire ni transaction n'est demandée. Les réservations sont fictives.
 
@@ -48,7 +48,7 @@ La récupération par e-mail/SMS n'est pas annoncée comme opérationnelle sans 
 
 ## Temps réel et médias
 
-Le health check de readiness rapporte Reverb configuré et prêt. Cela ne démontre pas à lui seul une connexion WSS de bout en bout ni la livraison instantanée entre deux clients. Le test WSS et les notifications temps réel hébergées restent à effectuer; le polling éventuel ne doit pas être présenté comme du WebSocket.
+Le build Cloudflare Pages public active le client Reverb et référence l'hôte Render. Le contrôle hébergé confirme la négociation WSS, l'autorisation d'un canal privé et l'abonnement de deux connexions simultanées. La livraison d'un message ou d'une notification entre deux comptes et le parcours Web-Mobile restent à confirmer; le polling éventuel ne doit pas être présenté comme du WebSocket.
 
 Le health check rapporte le stockage média R2 configuré et prêt. La persistance des fichiers après redémarrage, les uploads de chaque type et l'accès aux médias privés n'ont pas été vérifiés dans cette release. Render Free peut redémarrer son conteneur; le disque éphémère ne doit pas être traité comme stockage durable.
 
@@ -62,9 +62,17 @@ La version est déployée sur Render (`dep-dcaiqcl9el5s739jcq5g`) et Cloudflare 
 
 ## Limites du showcase
 
-- Reverb est déclaré prêt par le health check, mais la négociation WSS et la livraison des événements entre Web et Android ne sont pas validées de bout en bout.
+- La négociation WSS, l'autorisation du canal privé et deux abonnements simultanés ont réussi. Les événements entre comptes et le parcours Web-Mobile ne sont pas validés de bout en bout.
 - R2 est déclaré prêt; la persistance après redémarrage et tous les parcours d'upload ne sont pas testés.
 - Le formulaire d'inscription et sa validation sont accessibles; l'inscription réussie complète n'a pas été soumise sur le site public pendant ce smoke test.
 - Les rendez-vous et réservations restent fictifs. La démonstration ne fournit aucun soin vétérinaire ni paiement réel.
 - Les workflows de vérification professionnelle et double approbation administrative ne sont pas certifiés par les tests hébergés de cette release.
 - Le plan gratuit Render peut occasionner des cold starts.
+
+## Contrôle complémentaire du 6 décembre 2026
+
+Le build Cloudflare Pages a été republié avec `VITE_REALTIME_ENABLED=true`; la configuration de bundle récupérée sur l'URL publique confirme Reverb activé, l'hôte WSS Render et la clé publique du client. Le contrôle WSS confirme le handshake TLS, l'autorisation d'un canal privé avec une session de démonstration et l'abonnement de deux connexions. Aucun événement inter-compte n'a été envoyé dans ce contrôle.
+
+Le logo Web de référence est `frontend/public/brand/yazoo-inapp-2026.png`. Son SHA-256 est identique à `mobile/assets/brand/yazoo-inapp-logo.png`. Le splash et l'écran d'attente Android pointaient vers l'ancien `yazoo-symbol.png`; leurs références utilisent maintenant le logo Web. Un APK autonome local de validation a démarré dans l'AVD et affiche le logo et l'écran de connexion. Aucun login Mobile contre le compte de démonstration n'a été réalisé. Cet APK est signé avec une clé QA temporaire et n'est pas un binaire EAS distribuable.
+
+Le test d'inscription hébergé a créé un compte de QA mais son scénario s'est interrompu avant le parcours social complet; une demande de suppression a été soumise et reste à traiter. Aucun identifiant de compte de QA n'est publié ici. Les uploads n'étant pas activés pour ce test, la persistance R2 après redémarrage reste non vérifiée.

@@ -86,6 +86,11 @@ jobs:
         working-directory: frontend
         env:
           VITE_SITE_URL: https://yazoo-showcase.pages.dev
+          VITE_REALTIME_ENABLED: 'true'
+          VITE_REVERB_APP_KEY: yazoo-demo2-aa40ab49c23129178185732e
+          VITE_REVERB_HOST: yazoo-showcase.onrender.com
+          VITE_REVERB_PORT: '443'
+          VITE_REVERB_SCHEME: https
         run: |
           npm run build:public
           node scripts/verify-static-seo.mjs

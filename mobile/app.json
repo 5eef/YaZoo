@@ -43,7 +43,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FAF7FF",
-          "image": "./assets/brand/yazoo-symbol.png",
+          "image": "./assets/brand/yazoo-inapp-logo.png",
           "imageWidth": 160,
           "dark": {
             "backgroundColor": "#10091A"
