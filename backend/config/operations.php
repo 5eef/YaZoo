@@ -75,6 +75,10 @@ return [
         env('YAZOO_SHOWCASE_UPLOADS_ENABLED', false),
         FILTER_VALIDATE_BOOL,
     ),
+    'showcase_public_registration_enabled' => filter_var(
+        env('YAZOO_SHOWCASE_PUBLIC_REGISTRATION_ENABLED', env('YAZOO_DEPLOYMENT_PROFILE', 'local') === 'showcase'),
+        FILTER_VALIDATE_BOOL,
+    ),
     'showcase_password' => env('YAZOO_SHOWCASE_PASSWORD'),
     'showcase_mfa_secret' => env('YAZOO_SHOWCASE_MFA_SECRET'),
     'showcase_mfa_recovery_codes' => env('YAZOO_SHOWCASE_MFA_RECOVERY_CODES'),

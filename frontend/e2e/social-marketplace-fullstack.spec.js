@@ -36,6 +36,7 @@ async function register(page, tag) {
   const account = { name: `Identity ${tag}`, email: `${tag}@social-e2e.test` }
   await page.goto('/register')
   for (const [name, value] of Object.entries({ ...account, password: PASSWORD, password_confirmation: PASSWORD, city: 'Sefrou' })) await page.locator(`[name="${name}"]`).fill(value)
+  await page.getByRole('checkbox').check()
   const response = page.waitForResponse(r => r.url() === `${API}/auth/register` && r.request().method() === 'POST')
   await page.locator('form button[type="submit"]').click()
   const result = await response

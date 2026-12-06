@@ -1,5 +1,5 @@
 import BrandLogo from '../components/ui/BrandLogo'
-import { useContext, useMemo, useRef, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 
 import { getGoogleAuthUrl, isGoogleAuthEnabled } from '../api/auth'
@@ -34,8 +34,7 @@ function RegisterPage() {
     country: '',
     city: '',
   })
-  const registrationNotice = useRef(null)
-  const [registrationClosed, setRegistrationClosed] = useState('')
+  const [legalAccepted, setLegalAccepted] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const smsAvailable = useSmsAvailability()
@@ -78,16 +77,13 @@ function RegisterPage() {
       phone: String(formData.get('phone') ?? form.phone).trim(),
       country: String(formData.get('country') ?? form.country).trim(),
       city: String(formData.get('city') ?? form.city).trim(),
+      terms_accepted: formData.get('legal_consent') === 'on',
+      privacy_accepted: formData.get('legal_consent') === 'on',
     }
 
     try {
       await register(payload)
     } catch (error) {
-      if (error.response?.data?.error === 'showcase.registration_disabled') {
-        setRegistrationClosed(error.response.data.message)
-        registrationNotice.current.showModal()
-        return
-      }
       setErrorMessage(
         getErrorMessage(error, t('auth.register.failed')),
       )
@@ -107,12 +103,6 @@ function RegisterPage() {
 
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(168,85,247,0.18),_transparent_24%),radial-gradient(circle_at_bottom_right,_rgba(221,214,254,0.42),_transparent_24%),linear-gradient(180deg,_#fffaff_0%,_#f7f1ff_100%)] px-3 py-6 text-stone-950 sm:px-4 sm:py-8 dark:bg-[radial-gradient(circle_at_top_left,_rgba(124,58,237,0.34),_transparent_30%),radial-gradient(circle_at_bottom_right,_rgba(88,28,135,0.28),_transparent_28%),linear-gradient(180deg,_#090011_0%,_#13071f_55%,_#08000f_100%)] dark:text-violet-50">
-      <dialog ref={registrationNotice} aria-labelledby="showcase-registration-notice" className="m-auto max-w-sm rounded-2xl bg-white p-6 text-stone-950 backdrop:bg-black/50 dark:bg-[#12051f] dark:text-white">
-        <p id="showcase-registration-notice">{registrationClosed}</p>
-        <Button type="button" className="mt-4" onClick={() => registrationNotice.current.close()}>
-          {t('common.close')}
-        </Button>
-      </dialog>
       <div className="mx-auto max-w-6xl">
         <Link to="/" className="mb-5 flex justify-center"><BrandLogo variant="full" className="h-40 w-40 rounded-2xl" /></Link>
         <div className="grid min-h-[calc(100vh-3rem)] w-full gap-5 sm:min-h-[calc(100vh-4rem)] sm:gap-6 lg:grid-cols-[1.02fr_0.98fr] lg:items-center">
@@ -201,6 +191,18 @@ function RegisterPage() {
                 showLabel={t('auth.showPassword')}
                 hideLabel={t('auth.hidePassword')}
               />
+            </div>
+
+            <div className="rounded-2xl border border-violet-100 bg-violet-50/55 p-4 text-sm leading-6 text-stone-700 dark:border-violet-300/18 dark:bg-white/5 dark:text-violet-100">
+              <label className="flex items-start gap-3">
+              <input type="checkbox" name="legal_consent" required checked={legalAccepted} onChange={(event) => setLegalAccepted(event.target.checked)} className="mt-1 size-4 accent-violet-700" />
+              <span>{registrationConsentText[i18n?.locale ?? 'fr']}</span>
+              </label>
+              <p className="ms-7 mt-2">
+                <Link className="font-semibold text-violet-800 underline dark:text-violet-200" to="/cgu">{t('footer.terms')}</Link>
+                {' · '}
+                <Link className="font-semibold text-violet-800 underline dark:text-violet-200" to="/privacy">{t('footer.privacy')}</Link>
+              </p>
             </div>
             <div className="grid gap-4 md:grid-cols-3">
               <Field
@@ -293,6 +295,12 @@ function RegisterPage() {
       </div>
     </main>
   )
+}
+
+const registrationConsentText = {
+  fr: 'J’accepte les conditions d’utilisation et la politique de confidentialité.',
+  en: 'I accept the terms of use and privacy policy.',
+  ar: 'أوافق على شروط الاستخدام وسياسة الخصوصية.',
 }
 
 function GoogleMark() {

@@ -40,7 +40,11 @@ class AuthController extends Controller
     public function register(RegisterRequest $request): JsonResponse
     {
         try {
-            $result = $this->auth->register($request->validated());
+            $result = $this->auth->register(
+                $request->validated(),
+                $request->ip(),
+                $request->userAgent(),
+            );
         } catch (LockTimeoutException) {
             return response()->json([
                 'message' => __('messages.auth.register_temporarily_unavailable'),

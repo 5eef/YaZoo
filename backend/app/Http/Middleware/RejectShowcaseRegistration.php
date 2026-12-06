@@ -15,7 +15,11 @@ class RejectShowcaseRegistration
             || $request->is('api/auth/mobile/register')
             || ($request->is('api/auth/otp/request') && $request->input('intent') === 'register');
 
-        if ($isRegistration && config('operations.deployment_profile') === 'showcase') {
+        if (
+            $isRegistration
+            && config('operations.deployment_profile') === 'showcase'
+            && ! config('operations.showcase_public_registration_enabled')
+        ) {
             return new JsonResponse([
                 'error' => 'showcase.registration_disabled',
                 'message' => __('messages.auth.register_temporarily_unavailable'),

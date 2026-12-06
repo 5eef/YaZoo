@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\DTOs\Auth\AuthResult;
 use App\DTOs\Auth\OtpDispatchResult;
+use App\Models\PrivacyConsent;
 use App\Models\User;
 use App\Support\Auth\PhoneOtpBroker;
 use App\Support\MediaStorage;
@@ -65,13 +66,13 @@ class AuthService
      *
      * @throws LockTimeoutException
      */
-    public function register(array $validated): AuthResult
+    public function register(array $validated, ?string $ipAddress = null, ?string $userAgent = null): AuthResult
     {
         $phone = $validated['phone'] ?? null;
 
         $user = Cache::lock('auth:first-admin-bootstrap', 10)->block(
             5,
-            fn (): User => DB::transaction(function () use ($validated, $phone): User {
+            fn (): User => DB::transaction(function () use ($validated, $phone, $ipAddress, $userAgent): User {
                 $isFirstAdmin = $this->shouldBootstrapFirstAdmin();
                 $hasOtp = filled($validated['otp_code'] ?? null);
 
@@ -100,6 +101,22 @@ class AuthService
                     'is_admin' => $isFirstAdmin,
                 ])->save();
 
+                foreach (['terms_accepted' => 'cgu', 'privacy_accepted' => 'privacy'] as $field => $type) {
+                    if (! filter_var($validated[$field] ?? false, FILTER_VALIDATE_BOOL)) {
+                        continue;
+                    }
+
+                    PrivacyConsent::query()->create([
+                        'user_id' => $user->id,
+                        'type' => $type,
+                        'accepted' => true,
+                        'locale' => $validated['preferred_locale'] ?? app()->getLocale(),
+                        'ip_hash' => $this->hashConsentContext($ipAddress),
+                        'user_agent_hash' => $this->hashConsentContext($userAgent),
+                        'accepted_at' => now(),
+                    ]);
+                }
+
                 return $user;
             }),
         );
@@ -108,6 +125,13 @@ class AuthService
             $user,
             $this->createPlainTextToken($user, (string) ($validated['device_name'] ?? 'yazoo-web')),
         );
+    }
+
+    private function hashConsentContext(?string $value): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? null : hash_hmac('sha256', $value, (string) config('app.key'));
     }
 
     /**
