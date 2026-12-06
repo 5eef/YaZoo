@@ -4,7 +4,7 @@ Date de constat : 6 décembre 2026. Branche de code : `demo/yazoo-20261130`.
 
 ## Résultat de la release
 
-**La version backend `e06555a` est déployée sur Render et le frontend Pages a depuis été republié avec Reverb activé.** Le contrôle public confirme le bundle Web configuré pour Reverb et le handshake WSS, l'autorisation d'un canal privé et deux abonnements simultanés. La livraison d'événements entre comptes, la persistance R2 après redémarrage et le parcours Android complet restent à vérifier.
+**La version backend `e06555a` est déployée sur Render et le frontend Pages a depuis été republié avec Reverb activé.** Le contrôle public confirme le bundle Web configuré pour Reverb et le handshake WSS, l'autorisation d'un canal privé et deux abonnements simultanés. La livraison d'événements entre comptes, la persistance R2 après redémarrage et le parcours Android complet restent à vérifier. Le 6 décembre, l'API Render confirme que le service et ce déploiement sont toujours `live`; le commit applicatif `3873fdb` concerne le logo mobile, la configuration de build Web et la documentation, sans modification backend.
 
 Commit applicatif : `e06555ac62a0295f991d1c29d57757c1826ab37b`. Image immuable : `5eef/yazoo-api-demo:demo-e06555ac62a0295f991d1c29d57757c1826ab37b`, digest `sha256:cfe1963dd6422756f04a68bd9786336f80b33bcd1328014701f10b8258c21af4`.
 
@@ -64,7 +64,7 @@ Commit applicatif : `e06555ac62a0295f991d1c29d57757c1826ab37b`. Image immuable :
 
 Les changements applicatifs de la release comprennent les modifications d'inscription et de suppression de compte documentées par le commit `e06555a`, ainsi que les ajustements précédents listés dans les commits poussés `be6bf3f`, `fcda627`, `495b0ab` et `e06555a`. Le présent rapport et `docs/YAZOO_INTERACTIVE_SHOWCASE.md` décrivent le résultat observé après déploiement.
 
-Les changements locaux complémentaires de cette vérification touchent `.github/workflows/ci.yml`, `frontend/.env.production.example`, `mobile/app.json`, `mobile/src/components/auth/BrandLoading.tsx` et `mobile/tests/profile-ux.test.mjs`, ainsi que les deux documents showcase. Ils ne sont pas commités/poussés dans ce rapport; aucun nouveau run GitHub Actions n'a été lancé pour eux. Le build Android debug local et la suite mobile (83 tests) ont réussi.
+Le commit `3873fdb` (`fix: align showcase mobile branding and realtime config`) a été poussé sur `demo/yazoo-20261130`. Il inclut `.github/workflows/ci.yml`, `frontend/.env.production.example`, `mobile/app.json`, `mobile/src/components/auth/BrandLoading.tsx`, `mobile/tests/profile-ux.test.mjs` et les deux documents showcase. La suite mobile (83 tests), le lint, le typecheck et les builds Android locaux de validation ont réussi. Aucun run GitHub Actions n'a été déclenché pour ce commit; le dernier workflow attesté ci-dessus correspond au commit backend `e06555a`.
 
 Aucune migration de base n'a été exécutée. La différence entre l'image précédente `db3b0b2c218abd0b136ef1c5f8aa70633f365c16` et cette release ne contenait pas de fichiers de migration backend modifiés. Le bootstrap showcase est resté désactivé.
 

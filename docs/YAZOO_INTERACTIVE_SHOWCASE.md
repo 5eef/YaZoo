@@ -58,13 +58,13 @@ Le workflow GitHub Actions run 37 (`47585824853`) a réussi sur le commit `e0655
 
 Le backend a passé 523 tests (5 ignorés; un avertissement lié au ClamAV local indisponible), le frontend 252 tests et le mobile 83 tests; les vérifications TypeScript, lint et builds associés ont réussi. Voir le rapport pour les contrôles CI et l'hébergement.
 
-La version est déployée sur Render (`dep-dcaiqcl9el5s739jcq5g`) et Cloudflare Pages en production (`2999c9c4-e148-443e-88ec-4a0e7ace0bba`, branche `main`). Les health checks `/health/live` et `/health/ready`, le proxy API Pages et le CRUD hébergé ont répondu correctement après déploiement.
+Le backend `e06555a` est déployé sur Render (`dep-dcaiqcl9el5s739jcq5g`). Le frontend a depuis été republié sur Cloudflare Pages (`https://7abe52a7.yazoo-showcase.pages.dev`); le domaine partagé reste inchangé. Les health checks, le proxy API Pages et le CRUD hébergé ont répondu correctement lors des contrôles précédents. Les liens publics n'ont pas pu être revalidés depuis l'environnement local pendant la mise à jour du 6 décembre.
 
 ## Limites du showcase
 
 - La négociation WSS, l'autorisation du canal privé et deux abonnements simultanés ont réussi. Les événements entre comptes et le parcours Web-Mobile ne sont pas validés de bout en bout.
 - R2 est déclaré prêt; la persistance après redémarrage et tous les parcours d'upload ne sont pas testés.
-- Le formulaire d'inscription et sa validation sont accessibles; l'inscription réussie complète n'a pas été soumise sur le site public pendant ce smoke test.
+- Une inscription de QA a bien créé un compte sur l'hôte public; le scénario complet s'est interrompu avant les parcours sociaux et la demande de suppression de ce compte reste à traiter.
 - Les rendez-vous et réservations restent fictifs. La démonstration ne fournit aucun soin vétérinaire ni paiement réel.
 - Les workflows de vérification professionnelle et double approbation administrative ne sont pas certifiés par les tests hébergés de cette release.
 - Le plan gratuit Render peut occasionner des cold starts.
@@ -76,3 +76,5 @@ Le build Cloudflare Pages a été republié avec `VITE_REALTIME_ENABLED=true`; l
 Le logo Web de référence est `frontend/public/brand/yazoo-inapp-2026.png`. Son SHA-256 est identique à `mobile/assets/brand/yazoo-inapp-logo.png`. Le splash et l'écran d'attente Android pointaient vers l'ancien `yazoo-symbol.png`; leurs références utilisent maintenant le logo Web. Un APK autonome local de validation a démarré dans l'AVD et affiche le logo et l'écran de connexion. Aucun login Mobile contre le compte de démonstration n'a été réalisé. Cet APK est signé avec une clé QA temporaire et n'est pas un binaire EAS distribuable.
 
 Le test d'inscription hébergé a créé un compte de QA mais son scénario s'est interrompu avant le parcours social complet; une demande de suppression a été soumise et reste à traiter. Aucun identifiant de compte de QA n'est publié ici. Les uploads n'étant pas activés pour ce test, la persistance R2 après redémarrage reste non vérifiée.
+
+Le commit `3873fdb` (`fix: align showcase mobile branding and realtime config`) est poussé sur `demo/yazoo-20261130`. Les tests mobile (83), lint, typecheck et builds Android locaux de validation ont réussi. Aucun run GitHub Actions n'a été déclenché pour ce commit; Render continue de servir l'image backend publiée précédemment. Le shell de cette session n'a pas pu joindre les URLs publiques le 6 décembre, donc leur état n'a pas été vérifié à nouveau à cette date.
