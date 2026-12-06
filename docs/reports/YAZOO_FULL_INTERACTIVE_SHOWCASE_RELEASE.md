@@ -4,15 +4,15 @@ Date de constat : 6 décembre 2026. Branche de code : `demo/yazoo-20261130`.
 
 ## Résultat de la release
 
-**La version backend `e06555a` est déployée sur Render et le frontend Pages a depuis été republié avec Reverb activé.** Le contrôle public confirme le bundle Web configuré pour Reverb et le handshake WSS, l'autorisation d'un canal privé et deux abonnements simultanés. La livraison d'événements entre comptes, la persistance R2 après redémarrage et le parcours Android complet restent à vérifier. Le 6 décembre, l'API Render confirme que le service et ce déploiement sont toujours `live`; le commit applicatif `3873fdb` concerne le logo mobile, la configuration de build Web et la documentation, sans modification backend.
+**La release `2c1433e` est publiée sur GitHub, Docker Hub, Cloudflare Pages et Render.** La CI complète et le scan de l'image ont réussi. Les health checks publics sont verts et WSS a passé le handshake/authentification après déploiement. Les événements métier entre comptes, les uploads persistants et le parcours Android connecté restent à tester de bout en bout.
 
-Commit applicatif : `e06555ac62a0295f991d1c29d57757c1826ab37b`. Image immuable : `5eef/yazoo-api-demo:demo-e06555ac62a0295f991d1c29d57757c1826ab37b`, digest `sha256:cfe1963dd6422756f04a68bd9786336f80b33bcd1328014701f10b8258c21af4`.
+Commit de release : `2c1433ee7f5e421abbeab7134abe6b9b6f8f469f`. Image immuable : `5eef/yazoo-api-demo:demo-2c1433ee7f5e421abbeab7134abe6b9b6f8f469f`, digest `sha256:01044c28cec3973335f740e76b33452de1bf118f396e575a7f1fb741ddb21f0e`.
 
 ## Matrice de vérification
 
 | Fonctionnalité | Web | Android | API | Temps réel | Test local | Test hébergé | Statut constaté |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Inscription classique | Page servie; consentement requis; bouton soumis à validation | Formulaire et consentement dans le code; build debug refait avec nouveau splash | Flag showcase et stockage du consentement; comptes publics non-admin | — | Tests UI/API et E2E local réussis | Un compte QA a été créé; le scénario complet s'est interrompu et une demande de suppression est en attente | Création publique réussie; scénario complet non confirmé |
+| Inscription classique | Page servie; consentement requis; bouton soumis à validation | Formulaire et consentement dans le code; export Android réussi | Flag showcase et stockage du consentement; comptes publics non-admin | — | Tests UI/API unitaires; E2E local interrompu faute d'API locale | Un compte QA a été créé; le scénario complet s'est interrompu et une demande de suppression est en attente | Création publique réussie; scénario complet non confirmé |
 | Authentification/session | Client Sanctum/cookie présent | Token Sanctum et SecureStore présents | Auth API utilisée par les deux clients | — | Tests backend/Web/Mobile CI verts | Deux comptes démo existants connectés avec succès au proxy API Pages | Connexion API hébergée vérifiée; session navigateur/Android non vérifiée |
 | Publications CRUD et propriété | Client présent | Client présent | Création, lecture, mise à jour, suppression et policies | Événements non testés | Suites sociales CI/E2E réussies | CRUD hébergé réussi; mutation et suppression par le non-propriétaire refusées en 403; donnée de test supprimée | Vérifié sur l'API publique |
 | Likes et commentaires | Clients présents | Clients présents | Routes existantes et suites sociales | Notification hébergée non testée | Parcours social CI réussi | Non testés en direct | Local/CI vérifié; disponibilité complète hébergée non confirmée |
@@ -31,22 +31,25 @@ Commit applicatif : `e06555ac62a0295f991d1c29d57757c1826ab37b`. Image immuable :
 ## Tests locaux et CI
 
 - GitHub Actions, workflow `Publish Images to Docker Hub`, run 37 (`47585824853`) : succès.
+- GitHub Actions, workflow `Publish Images to Docker Hub`, run `47653105601` sur `2c1433e` : tous les jobs CI et la publication d'image ont réussi.
 - Backend : 523 tests réussis, 5 ignorés; un avertissement sur ClamAV lié à l'extension/socket indisponible dans l'environnement local.
+- PHPUnit n'a pas tourné sur le poste local : PHP/Composer ne sont pas installés et le socket Docker local est indisponible. La suite backend a réussi dans GitHub Actions avec SQLite en mémoire et une base MySQL jetable pour les tests de concurrence.
 - Frontend : 252 tests, typecheck, lint, build et 3 smoke tests Playwright ciblés réussis.
 - Mobile : 83 tests, typecheck, lint et export Android réussis.
-- Suites CI : parcours vétérinaire/responsive; social, marketplace, médias privés, notifications; concurrence MySQL sur base jetable; GridFS; conteneurs non-root, SBOM, Trivy CRITICAL/HIGH et scan de secrets.
-- Image Docker publiée sur Docker Hub avec le tag SHA ci-dessus et le digest immuable indiqué dans ce rapport.
+- Suites CI : Playwright smoke, parcours vétérinaire/responsive, parcours social/médias privés/notifications, concurrence MySQL sur base jetable, GridFS, build et démarrage conteneur, SBOM, Trivy CRITICAL/HIGH et scan de secrets.
+- En local : Web 252 tests, lint, typecheck, build public, SEO, i18n et Tailwind réussis; Android 83 tests, lint, typecheck, Expo Doctor 21/21, export Android réussis. Le E2E Web local a été interrompu car aucune API locale n'écoutait sur `127.0.0.1:8000`; ces scénarios complets ont réussi dans la CI isolée.
+- Image Docker publiée sur Docker Hub avec le tag et le digest immuables ci-dessus.
 
 ## Vérifications de l'hébergement public
 
-- **Cloudflare Pages** : projet `yazoo-showcase`, production, branche `main`. Le déploiement initial était `2999c9c4-e148-443e-88ec-4a0e7ace0bba`; le build public Reverb activé a ensuite été publié sous `https://7abe52a7.yazoo-showcase.pages.dev`. Le domaine public partagé est resté `https://yazoo-showcase.pages.dev`. La page `/register` a chargé; `/demo-backend-status` a renvoyé `{"status":"ready"}`.
-- **Render** : service `yazoo-showcase`, ID `srv-dae5dq1t0dsc738tg0l0`, plan Free. Déploiement `dep-dcaiqcl9el5s739jcq5g` terminé `live` avec l'image de release ci-dessus.
-- **Health checks** : `/health/live` a renvoyé `status: ok`, version `e06555ac62a0295f991d1c29d57757c1826ab37b`. `/health/ready` a renvoyé `status: ok`; database `ok`, mediaStorage `ok` (`media_driver: r2`, `media_storage: ready`), Reverb `ok`; Redis, queue et scheduler ont été indiqués comme ignorés.
+- **Cloudflare Pages** : projet `yazoo-showcase`, production, branche `main`. Le build public Reverb est publié sous `https://2ed790ce.yazoo-showcase.pages.dev`; le domaine partagé reste `https://yazoo-showcase.pages.dev`, qui a répondu HTTP 200 après publication.
+- **Render** : service `yazoo-showcase`, ID `srv-dae5dq1t0dsc738tg0l0`, plan Free. Déploiement `dep-dcamasu7bikc73d0d0h0` terminé `live` avec l'image immuable de release ci-dessus.
+- **Health checks après déploiement** : `/health/live` et `/health/ready` ont répondu HTTP 200, version `2c1433ee7f5e421abbeab7134abe6b9b6f8f469f`. La base, R2 (`media_driver: r2`, `media_storage: ready`) et Reverb sont `ok`; Redis, queue, scheduler et stockage persistant local sont explicitement ignorés.
 - **Inscription** : un compte QA a été créé sur le site public. Le scénario s'est interrompu avant le test CRUD/social complet. Une demande de suppression a été soumise et reste à traiter; aucun identifiant n'est publié dans ce rapport.
 - **CRUD API** : deux comptes de démonstration déjà présents ont été authentifiés via Pages. Un compte a créé, lu, modifié et supprimé sa publication. Le second a reçu 403 sur modification et suppression. La publication de test a été nettoyée et les tokens révoqués/déconnectés.
 - **TiDB** : la configuration Render a été vérifiée comme `DB_DATABASE=yazoo_showcase_afwaj`. Les flags `YAZOO_RUN_MIGRATIONS=false` et `YAZOO_RUN_SHOWCASE_BOOTSTRAP=false` ont été observés. La readiness API rapporte la base connectée. Aucune migration ni bootstrap n'a été exécuté et aucune autre base n'a été ciblée.
 - **Sauvegarde** : aucune sauvegarde n'a été créée car le déploiement n'a modifié ni schéma ni données historiques. Une sauvegarde vérifiable reste obligatoire avant toute future migration ou opération risquée.
-- **WSS/Web** : le frontend Pages a été republié sur `main` et la configuration bundle servie publiquement confirme Reverb activé. Le handshake WSS TLS, l'autorisation d'un canal privé avec un compte de démonstration et l'abonnement de deux connexions simultanées ont réussi. Aucun événement métier (message, notification ou accusé de lecture) n'a été envoyé entre deux comptes dans ce contrôle.
+- **WSS/Web** : le bundle JavaScript public contient le host Render et la clé publique Reverb attendus. Le contrôle `hosted WSS PASS` après le nouveau déploiement confirme le handshake et l'autorisation des connexions de test; aucun événement métier entre deux comptes n'a été envoyé.
 - **R2** : health check rapporte `ready`; aucun upload suivi d'un redémarrage du backend n'a été fait. La persistance effective reste à prouver.
 - **Cold start** : le service Free a affiché un démarrage à froid avant les contrôles; Render indique que les premières requêtes peuvent être retardées d'environ 50 secondes ou davantage.
 - **Android** : l'APK de validation autonome a été construit en local, signé avec une clé QA temporaire et installé dans l'AVD. L'écran de connexion s'affiche et le logo correspond au visuel Web; aucun login réel dans l'app n'a encore été exécuté. Ce n'est pas un APK de distribution signé par EAS.
@@ -59,18 +62,19 @@ Commit applicatif : `e06555ac62a0295f991d1c29d57757c1826ab37b`. Image immuable :
 - **WSS** : handshake WSS, authentification du canal privé et deux abonnements simultanés réussis. L'événement inter-compte n'a pas été prouvé.
 - **Compte QA** : compte créé pendant le test d'inscription interrompu; demande de suppression créée, en attente de traitement. Les données de ce compte et la conversation test associée restent à nettoyer par le workflow autorisé.
 - **R2** : aucun upload de test ni redémarrage post-upload n'a été effectué; la persistance durable n'est pas confirmée.
+- **Release finale** : l'URL Pages de déploiement est `https://2ed790ce.yazoo-showcase.pages.dev`; le service Render est `dep-dcamasu7bikc73d0d0h0`, `live`, sur le tag `demo-2c1433ee7f5e421abbeab7134abe6b9b6f8f469f` et le digest `sha256:01044c28cec3973335f740e76b33452de1bf118f396e575a7f1fb741ddb21f0e`. GitHub Actions run `47653105601` est vert. L'APK QA local n'est pas un binaire EAS distribuable.
 
 ## Fichiers et migrations
 
 Les changements applicatifs de la release comprennent les modifications d'inscription et de suppression de compte documentées par le commit `e06555a`, ainsi que les ajustements précédents listés dans les commits poussés `be6bf3f`, `fcda627`, `495b0ab` et `e06555a`. Le présent rapport et `docs/YAZOO_INTERACTIVE_SHOWCASE.md` décrivent le résultat observé après déploiement.
 
-Le commit `3873fdb` (`fix: align showcase mobile branding and realtime config`) a été poussé sur `demo/yazoo-20261130`. Il inclut `.github/workflows/ci.yml`, `frontend/.env.production.example`, `mobile/app.json`, `mobile/src/components/auth/BrandLoading.tsx`, `mobile/tests/profile-ux.test.mjs` et les deux documents showcase. La suite mobile (83 tests), le lint, le typecheck et les builds Android locaux de validation ont réussi. Aucun run GitHub Actions n'a été déclenché pour ce commit; le dernier workflow attesté ci-dessus correspond au commit backend `e06555a`.
+Le commit `3873fdb` a corrigé le logo Android et la configuration de build. Le commit de documentation `2c1433e` a été publié sur la branche `demo/yazoo-20261130`; son run CI `47653105601` a passé et a publié l'image Docker Hub après scan. Le backend applicatif n'a pas introduit de migration dans cette release.
 
 Aucune migration de base n'a été exécutée. La différence entre l'image précédente `db3b0b2c218abd0b136ef1c5f8aa70633f365c16` et cette release ne contenait pas de fichiers de migration backend modifiés. Le bootstrap showcase est resté désactivé.
 
 ## Rollback
 
-- **Render** : redeployer le précédent déploiement `dep-dc9a40jrjlhs73bo1d5g` / image `5eef/yazoo-api-demo:demo-db3b0b2c218abd0b136ef1c5f8aa70633f365c16`, digest `sha256:296883de4bb1b385e34f05809cc508a4fe5c647d5b4ef8578c78c3253cff2e81`.
-- **Cloudflare Pages** : promouvoir le précédent déploiement de production dans le tableau de bord Pages, après identification de son identifiant dans l'historique. Le déploiement actuel n'a pas modifié le nom de domaine ni les bindings.
+- **Render** : le dernier déploiement connu avant cette release est `dep-dcaiqcl9el5s739jcq5g`, image `5eef/yazoo-api-demo:demo-e06555ac62a0295f991d1c29d57757c1826ab37b`, digest `sha256:cfe1963dd6422756f04a68bd9786336f80b33bcd1328014701f10b8258c21af4`.
+- **Cloudflare Pages** : redéployer le dernier build vérifié précédent, `https://7abe52a7.yazoo-showcase.pages.dev`, sur la branche `main`; le domaine partagé et les bindings sont inchangés.
 - **Base** : aucune migration n'est à annuler. Ne pas réinitialiser la base; avant toute migration future, créer et vérifier une sauvegarde de `yazoo_showcase_afwaj`, puis définir une procédure de retour additive.
 - **Code** : si un correctif applicatif est nécessaire, créer un commit de revert relu; préserver les fichiers de travail locaux et non suivis.

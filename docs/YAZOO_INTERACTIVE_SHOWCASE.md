@@ -54,15 +54,16 @@ Le health check rapporte le stockage média R2 configuré et prêt. La persistan
 
 ## CI/CD et tests
 
-Le workflow GitHub Actions run 37 (`47585824853`) a réussi sur le commit `e06555ac62a0295f991d1c29d57757c1826ab37b`. L'image `5eef/yazoo-api-demo:demo-e06555ac62a0295f991d1c29d57757c1826ab37b` a été publiée après les contrôles Trivy CRITICAL/HIGH. Son digest est `sha256:cfe1963dd6422756f04a68bd9786336f80b33bcd1328014701f10b8258c21af4`.
+Le workflow GitHub Actions `47653105601` a réussi sur le commit `2c1433ee7f5e421abbeab7134abe6b9b6f8f469f`, y compris les tests backend/frontend/mobile, les parcours E2E CI, le scan Trivy CRITICAL/HIGH et le scan de secrets. L'image `5eef/yazoo-api-demo:demo-2c1433ee7f5e421abbeab7134abe6b9b6f8f469f` a été publiée avec le digest `sha256:01044c28cec3973335f740e76b33452de1bf118f396e575a7f1fb741ddb21f0e`.
 
 Le backend a passé 523 tests (5 ignorés; un avertissement lié au ClamAV local indisponible), le frontend 252 tests et le mobile 83 tests; les vérifications TypeScript, lint et builds associés ont réussi. Voir le rapport pour les contrôles CI et l'hébergement.
 
-Le backend `e06555a` est déployé sur Render (`dep-dcaiqcl9el5s739jcq5g`). Le frontend a depuis été republié sur Cloudflare Pages (`https://7abe52a7.yazoo-showcase.pages.dev`); le domaine partagé reste inchangé. Les health checks, le proxy API Pages et le CRUD hébergé ont répondu correctement lors des contrôles précédents. Les liens publics n'ont pas pu être revalidés depuis l'environnement local pendant la mise à jour du 6 décembre.
+Le backend de release `2c1433ee` est déployé sur Render (`dep-dcamasu7bikc73d0d0h0`, plan Free); le frontend est publié sur Cloudflare Pages (`https://2ed790ce.yazoo-showcase.pages.dev`). Les domaines partagés restent `https://yazoo-showcase.pages.dev` et `https://yazoo-showcase.onrender.com`. Après déploiement, la page Web et les health checks ont répondu HTTP 200; la readiness signale la base, R2 et Reverb `ok`.
 
 ## Limites du showcase
 
 - La négociation WSS, l'autorisation du canal privé et deux abonnements simultanés ont réussi. Les événements entre comptes et le parcours Web-Mobile ne sont pas validés de bout en bout.
+- Après le déploiement `2c1433ee`, le smoke test hébergé `hosted WSS PASS` a réussi. Le bundle Pages contient le host Render et la clé publique Reverb attendus; la livraison d'un événement métier entre deux comptes reste à démontrer.
 - R2 est déclaré prêt; la persistance après redémarrage et tous les parcours d'upload ne sont pas testés.
 - Une inscription de QA a bien créé un compte sur l'hôte public; le scénario complet s'est interrompu avant les parcours sociaux et la demande de suppression de ce compte reste à traiter.
 - Les rendez-vous et réservations restent fictifs. La démonstration ne fournit aucun soin vétérinaire ni paiement réel.
@@ -77,4 +78,4 @@ Le logo Web de référence est `frontend/public/brand/yazoo-inapp-2026.png`. Son
 
 Le test d'inscription hébergé a créé un compte de QA mais son scénario s'est interrompu avant le parcours social complet; une demande de suppression a été soumise et reste à traiter. Aucun identifiant de compte de QA n'est publié ici. Les uploads n'étant pas activés pour ce test, la persistance R2 après redémarrage reste non vérifiée.
 
-Le commit `3873fdb` (`fix: align showcase mobile branding and realtime config`) est poussé sur `demo/yazoo-20261130`. Les tests mobile (83), lint, typecheck et builds Android locaux de validation ont réussi. Aucun run GitHub Actions n'a été déclenché pour ce commit; Render continue de servir l'image backend publiée précédemment. Le shell de cette session n'a pas pu joindre les URLs publiques le 6 décembre, donc leur état n'a pas été vérifié à nouveau à cette date.
+Le commit `3873fdb` corrige le logo Android et la configuration de build. Le commit `2c1433e` est poussé, son run GitHub Actions `47653105601` a réussi et son image a été déployée sur Render. En local, Web 252 tests et Mobile 83 tests passent; lint, typecheck, builds Web publics et export Android réussissent. Le E2E Web local a été interrompu faute d'API locale; les parcours complets ont passé dans les services de test isolés de la CI. Le 6 décembre, la page Pages et les deux health checks Render ont répondu HTTP 200 après déploiement. L'inscription de QA antérieure conserve une demande de suppression en attente; les uploads R2 durables, l'événement temps réel inter-comptes et le login Mobile hébergé restent non prouvés.
