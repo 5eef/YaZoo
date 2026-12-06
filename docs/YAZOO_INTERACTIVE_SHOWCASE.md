@@ -1,17 +1,17 @@
 # YaZoo — démonstration interactive
 
-YaZoo est un réseau social et un espace de services autour des animaux. Cette page décrit l'architecture du dépôt et sépare les vérifications locales/CI des capacités qui restent à confirmer sur l'hébergement public.
+YaZoo est un réseau social et un espace de services autour des animaux. Cette page présente l'architecture du dépôt et distingue les contrôles locaux des vérifications faites sur les services publics.
 
 > **YaZoo — Démonstration interactive. Aucune transaction financière ou consultation vétérinaire réelle.**
 
-## Liens
+## Liens publics
 
 - [Démonstration Web](https://yazoo-showcase.pages.dev)
 - [API Laravel sur Render](https://yazoo-showcase.onrender.com)
 - [Health check — liveness](https://yazoo-showcase.onrender.com/health/live)
 - [Health check — readiness](https://yazoo-showcase.onrender.com/health/ready)
 
-Le service Render observé est sur le plan Free. Il peut connaître des démarrages à froid et n'offre pas une disponibilité permanente. Les health checks publics et les parcours utilisateur n'ont pas pu être confirmés depuis l'environnement de préparation.
+Le frontend est publié sur Cloudflare Pages et l'API tourne sur Render Free. Render Free peut démarrer à froid; une requête après inactivité peut attendre 50 secondes ou plus et la disponibilité permanente n'est pas garantie.
 
 ## Architecture
 
@@ -19,49 +19,52 @@ Le service Render observé est sur le plan Free. Il peut connaître des démarra
 flowchart LR
     Browser[Web React / Vite] -->|HTTPS| Pages[Cloudflare Pages]
     Android[Android React Native / Expo] -->|HTTPS API| API[Laravel API sur Render]
-    Pages -->|HTTPS API| API
+    Pages -->|Proxy HTTPS API| API
     API --> Auth[Sanctum]
     API --> SQL[(TiDB compatible MySQL)]
-    API -. configuration et WSS à confirmer .-> WS[Laravel Reverb]
-    API -. persistance hébergée à confirmer .-> Media[Stockage objet / R2]
+    API -->|WebSocket configuré; WSS non validé de bout en bout| WS[Laravel Reverb]
+    API -->|Stockage objet configuré| Media[Cloudflare R2]
     Actions[GitHub Actions] -->|CI et publication SHA| Image[Docker Hub]
-    Image -. image publiée, déploiement non confirmé .-> API
+    Image -->|déploiement Render| API
 ```
 
-Le backend est une API Laravel; le Web utilise React et Vite; le client Mobile s'appuie sur React Native, Expo et Expo SecureStore. Sanctum gère les sessions/cookies Web et les tokens Mobile. Les routes et canaux privés contrôlent les ressources utilisateur et conversations. Docker assemble l'API; GitHub Actions exécute les contrôles et publie une image associée à un commit.
+Le backend est une API Laravel; le Web utilise React et Vite; Android utilise React Native, Expo et Expo SecureStore. Sanctum gère les sessions/cookies Web et les tokens Mobile. Docker assemble l'API. GitHub Actions exécute les contrôles et publie une image associée à un commit.
 
-## Parcours présents dans le code
+## Fonctionnalités et parcours
 
-Le dépôt contient des parcours pour le fil, les publications, les commentaires, les Stories, les profils et abonnements, la recherche, les communautés, les favoris, la messagerie, les notifications, la marketplace, les réservations et les rendez-vous vétérinaires. Les contrôles CI couvrent les parcours backend, Web, Mobile, vétérinaires, sociaux, médias privés et notifications dans des environnements isolés. Cela ne prouve pas leur activation ni leur disponibilité sur l'instance publique.
+Le code comprend le fil, les publications et leurs interactions, les Stories, les profils et abonnements, la recherche, les communautés, les favoris, la messagerie, les notifications, la marketplace, les réservations et les rendez-vous vétérinaires. La couverture dépend des parcours et des clients; consulter le [rapport de release](reports/YAZOO_FULL_INTERACTIVE_SHOWCASE_RELEASE.md) pour les résultats exacts.
 
-Le code du commit `e06555a` autorise l'inscription email/mot de passe en profil showcase via `YAZOO_SHOWCASE_PUBLIC_REGISTRATION_ENABLED` (activé par le profil showcase et l'exemple de configuration). L'inscription exige l'accord aux conditions et à la politique de confidentialité; les consentements sont enregistrés avec des empreintes de contexte, sans adresse IP brute. Les nouveaux comptes restent non administrateurs. L'instance publique n'a pas encore reçu cette version: l'inscription hébergée n'est donc pas confirmée. La récupération email/SMS n'est pas annoncée comme opérationnelle sans fournisseur configuré. Google OAuth reste désactivé dans le profil de démonstration. Les paiements sont désactivés; aucune carte ou transaction ne doit être demandée.
+L'inscription email/mot de passe du profil showcase exige l'accord aux conditions et à la politique de confidentialité. Les consentements sont enregistrés avec leurs empreintes de contexte, sans adresse IP brute. Les comptes créés publiquement ne sont pas administrateurs. Les formulaires Web et Android utilisent les APIs existantes. La page d'inscription publique a été vérifiée; une inscription complète sur l'hôte n'a pas été soumise lors du smoke test de release.
+
+La récupération par e-mail/SMS n'est pas annoncée comme opérationnelle sans fournisseur configuré. Google OAuth et les paiements restent désactivés. Aucune carte bancaire ni transaction n'est demandée. Les réservations sont fictives.
 
 ## API, base SQL et sécurité
 
 - Routes API : `backend/routes/api.php`; autorisations des canaux : `backend/routes/channels.php`.
-- Les contrôles existants incluent Sanctum, CSRF pour les cookies Web, limites de débit et autorisations backend.
-- La validation de configuration vérifie la base attendue et interdit le bootstrap automatique du contenu showcase.
-- La cible configurée et confirmée par le propriétaire est `yazoo_showcase_afwaj`. Aucune connexion SQL distante, lecture de schéma, sauvegarde ou migration n'a été faite pendant cette préparation.
-- L'API publique ne renvoie plus les champs internes de contact et de confidentialité.
+- Les contrôles incluent Sanctum, CSRF pour les cookies Web, limites de débit et autorisations backend.
+- La base configurée dans Render a été vérifiée comme `yazoo_showcase_afwaj`. Le déploiement a gardé les migrations et le bootstrap showcase automatiques désactivés; aucune migration distante n'a été appliquée.
+- Le smoke test hébergé a utilisé deux comptes de démonstration existants et a confirmé création, lecture, modification et suppression d'une publication, ainsi que le refus d'une modification/suppression par le non-propriétaire. La publication temporaire de test a été supprimée.
+- L'API publique ne renvoie pas les champs internes de contact et de confidentialité.
 
-## WebSocket et médias
+## Temps réel et médias
 
-Laravel Reverb, Laravel Echo et un client WebSocket Mobile sont présents dans le code. Le fichier d'exemple showcase utilise `BROADCAST_CONNECTION=log`; les valeurs effectives de Render et un test WSS hébergé n'ont pas été vérifiés. Il ne faut donc pas présenter les notifications ou messages comme instantanés sur l'instance publique.
+Le health check de readiness rapporte Reverb configuré et prêt. Cela ne démontre pas à lui seul une connexion WSS de bout en bout ni la livraison instantanée entre deux clients. Le test WSS et les notifications temps réel hébergées restent à effectuer; le polling éventuel ne doit pas être présenté comme du WebSocket.
 
-Une intégration de stockage objet compatible avec R2 est présente. L'exemple showcase désactive les uploads; la readiness du stockage effectif et la persistance après redémarrage n'ont pas été vérifiées. Aucun média persistant n'est annoncé comme opérationnel en production.
+Le health check rapporte le stockage média R2 configuré et prêt. La persistance des fichiers après redémarrage, les uploads de chaque type et l'accès aux médias privés n'ont pas été vérifiés dans cette release. Render Free peut redémarrer son conteneur; le disque éphémère ne doit pas être traité comme stockage durable.
 
 ## CI/CD et tests
 
-GitHub Actions, run 37 du workflow `Publish Images to Docker Hub`, a terminé avec succès sur le commit `e06555ac62a0295f991d1c29d57757c1826ab37b`. Les jobs qualité, tests MySQL concurrency/GridFS, conteneurs/secrets et Mobile sont verts. Le workflow a publié `5eef/yazoo-api-demo:demo-e06555ac62a0295f991d1c29d57757c1826ab37b` après le scan Trivy CRITICAL/HIGH; son résumé consigne le digest immuable.
+Le workflow GitHub Actions run 37 (`47585824853`) a réussi sur le commit `e06555ac62a0295f991d1c29d57757c1826ab37b`. L'image `5eef/yazoo-api-demo:demo-e06555ac62a0295f991d1c29d57757c1826ab37b` a été publiée après les contrôles Trivy CRITICAL/HIGH. Son digest est `sha256:cfe1963dd6422756f04a68bd9786336f80b33bcd1328014701f10b8258c21af4`.
 
-La CI a exécuté 527 tests PHPUnit, les tests Web et Mobile, les smoke tests Playwright, les parcours isolés vétérinaires et sociaux/médias/notifications, les tests de concurrence MySQL sur une base jetable, les scans de dépendances/secrets/images et les builds Docker. Frontend local : 252 tests; Mobile local : 83 tests, vérification TypeScript et export Android.
+Le backend a passé 523 tests (5 ignorés; un avertissement lié au ClamAV local indisponible), le frontend 252 tests et le mobile 83 tests; les vérifications TypeScript, lint et builds associés ont réussi. Voir le rapport pour les contrôles CI et l'hébergement.
 
-Cette publication d'image n'est pas un déploiement Render. Aucun déploiement Render ou Cloudflare, changement de variables d'environnement, migration distante, validation WSS hébergée ou smoke test de l'instance publique n'a été fait.
+La version est déployée sur Render (`dep-dcaiqcl9el5s739jcq5g`) et Cloudflare Pages en production (`2999c9c4-e148-443e-88ec-4a0e7ace0bba`, branche `main`). Les health checks `/health/live` et `/health/ready`, le proxy API Pages et le CRUD hébergé ont répondu correctement après déploiement.
 
-## Limites connues
+## Limites du showcase
 
-- Le code d'inscription du nouveau commit est prêt, mais son activation sur le service public et les informations de confidentialité/contact restent à vérifier avant ouverture effective.
-- Render Free peut démarrer à froid; le service ne garantit pas une disponibilité permanente.
-- Les health checks publics, Reverb/WSS, R2 persistant et les parcours Web/Android hébergés restent à tester.
-- L'état de schéma/migration et la sauvegarde TiDB doivent être vérifiés avant toute opération distante.
-- La vérification interne de profils professionnels, si elle est activée, ne constitue pas une certification légale d'un vétérinaire.
+- Reverb est déclaré prêt par le health check, mais la négociation WSS et la livraison des événements entre Web et Android ne sont pas validées de bout en bout.
+- R2 est déclaré prêt; la persistance après redémarrage et tous les parcours d'upload ne sont pas testés.
+- Le formulaire d'inscription et sa validation sont accessibles; l'inscription réussie complète n'a pas été soumise sur le site public pendant ce smoke test.
+- Les rendez-vous et réservations restent fictifs. La démonstration ne fournit aucun soin vétérinaire ni paiement réel.
+- Les workflows de vérification professionnelle et double approbation administrative ne sont pas certifiés par les tests hébergés de cette release.
+- Le plan gratuit Render peut occasionner des cold starts.
