@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile, access } from 'node:fs/promises'
 import { JSDOM } from 'jsdom'
+import { hasNoIndexRule } from './staticSeoHeaders.mjs'
 
 const origin = 'https://yazoo-showcase.pages.dev'
 const release = JSON.parse(await readFile('dist/release.json', 'utf8'))
@@ -47,6 +48,11 @@ for (const pathname of ['/', ...paths]) {
   }
   rows.push({ pathname, locale, title: document.title, description: document.querySelector('meta[name="description"]').content, canonical, indexable: true, hreflang: alternates.length, test: 'PASS' })
 }
-for (const path of ['admin/*', 'profile/*', 'messages', 'settings/*', 'discover/*']) assert.ok((await readFile('dist/_headers', 'utf8')).includes(`/${path}\n  X-Robots-Tag: noindex, nofollow`))
+const headersWithLf = '/admin/*\n  X-Robots-Tag: noindex, nofollow\n'
+const headersWithCrLf = '/admin/*\r\n  X-Robots-Tag: noindex, nofollow\r\n'
+assert.equal(hasNoIndexRule(headersWithLf, 'admin/*'), true)
+assert.equal(hasNoIndexRule(headersWithCrLf, 'admin/*'), true)
+const headers = await readFile('dist/_headers', 'utf8')
+for (const path of ['admin/*', 'profile/*', 'messages', 'settings/*', 'discover/*']) assert.ok(hasNoIndexRule(headers, path))
 assert.ok((await readFile('dist/robots.txt', 'utf8')).includes(`Sitemap: ${origin}/sitemap.xml`))
 console.log(JSON.stringify(rows, null, 2))

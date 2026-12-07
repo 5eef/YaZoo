@@ -33,7 +33,8 @@ jobs:
           case "$GITHUB_REF" in
             refs/heads/main) tag="$GITHUB_SHA" ;;
             refs/heads/demo/yazoo-20261130) tag="demo-$GITHUB_SHA" ;;
-            *) echo "::error::Publication is restricted to main and the YaZoo DEMO branch."; exit 1 ;;
+            refs/heads/release/yazoo-prod-20261207) tag="$GITHUB_SHA" ;;
+            *) echo "::error::Publication is restricted to main, the YaZoo DEMO branch, and the reviewed release branch."; exit 1 ;;
           esac
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
