@@ -77,7 +77,7 @@ jobs:
           npm run lint
           npm run typecheck
           npm run audit:i18n
-          node --test scripts/tests/staticSeoHeaders.test.mjs
+          node --test ../scripts/tests/staticSeoHeaders.test.mjs
 
       - name: Run frontend tests and coverage
         working-directory: frontend

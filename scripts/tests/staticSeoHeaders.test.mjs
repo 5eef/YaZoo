@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { hasNoIndexRule } from '../staticSeoHeaders.mjs'
+import { hasNoIndexRule } from '../../frontend/scripts/staticSeoHeaders.mjs'
 
 test('detects noindex rules with LF and CRLF line endings', () => {
   const rule = '/profile/*'
