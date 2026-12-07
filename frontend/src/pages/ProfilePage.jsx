@@ -95,14 +95,9 @@ function ProfilePage() {
       try {
         const response = await getProfileRequest(requestedProfileId)
         const data = normalizeProfileMediaPayload(extractDataObject(response, null))
-        const postsResponse = await getPostsRequest({ author_id: requestedProfileId })
-        const userPosts = extractDataArray(postsResponse).filter(
-          (post) => String(post.author?.id) === String(requestedProfileId),
-        )
 
         if (!cancelled) {
           setProfile(data)
-          setRecentPublications(userPosts)
           setForm({
             name: data.name ?? '',
             phone: data.phone ?? '',
@@ -115,6 +110,18 @@ function ProfilePage() {
           setRemoveAvatar(false)
           setRemoveCoverPhoto(false)
           setErrorMessage('')
+        }
+
+        try {
+          const postsResponse = await getPostsRequest({ author_id: requestedProfileId })
+          const userPosts = extractDataArray(postsResponse).filter(
+            (post) => String(post.author?.id) === String(requestedProfileId),
+          )
+
+          if (!cancelled) setRecentPublications(userPosts)
+        } catch {
+          // Profile editing and media must remain available when the feed is temporarily unavailable.
+          if (!cancelled) setRecentPublications([])
         }
       } catch (error) {
         if (!cancelled) {
