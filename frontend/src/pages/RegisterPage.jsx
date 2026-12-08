@@ -34,6 +34,7 @@ function RegisterPage() {
     country: '',
     city: '',
   })
+  const [legalAccepted, setLegalAccepted] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const smsAvailable = useSmsAvailability()
@@ -76,6 +77,8 @@ function RegisterPage() {
       phone: String(formData.get('phone') ?? form.phone).trim(),
       country: String(formData.get('country') ?? form.country).trim(),
       city: String(formData.get('city') ?? form.city).trim(),
+      terms_accepted: formData.get('legal_consent') === 'on',
+      privacy_accepted: formData.get('legal_consent') === 'on',
     }
 
     try {
@@ -189,6 +192,18 @@ function RegisterPage() {
                 hideLabel={t('auth.hidePassword')}
               />
             </div>
+
+            <div className="rounded-2xl border border-violet-100 bg-violet-50/55 p-4 text-sm leading-6 text-stone-700 dark:border-violet-300/18 dark:bg-white/5 dark:text-violet-100">
+              <label className="flex items-start gap-3">
+              <input type="checkbox" name="legal_consent" required checked={legalAccepted} onChange={(event) => setLegalAccepted(event.target.checked)} className="mt-1 size-4 accent-violet-700" />
+              <span>{registrationConsentText[i18n?.locale ?? 'fr']}</span>
+              </label>
+              <p className="ms-7 mt-2">
+                <Link className="font-semibold text-violet-800 underline dark:text-violet-200" to="/cgu">{t('footer.terms')}</Link>
+                {' · '}
+                <Link className="font-semibold text-violet-800 underline dark:text-violet-200" to="/privacy">{t('footer.privacy')}</Link>
+              </p>
+            </div>
             <div className="grid gap-4 md:grid-cols-3">
               <Field
                 label={t('auth.register.phone')}
@@ -280,6 +295,12 @@ function RegisterPage() {
       </div>
     </main>
   )
+}
+
+const registrationConsentText = {
+  fr: 'J’accepte les conditions d’utilisation et la politique de confidentialité.',
+  en: 'I accept the terms of use and privacy policy.',
+  ar: 'أوافق على شروط الاستخدام وسياسة الخصوصية.',
 }
 
 function GoogleMark() {

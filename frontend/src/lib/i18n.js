@@ -1800,6 +1800,8 @@ messages.fr = deepMerge(messages.fr, {
     composerDescription: 'Publiez une image ou une video visible pendant 24 heures.',
     composerNeedsMedia: 'Ajoutez une image ou une video pour publier votre story.',
     mediaLabel: 'Media de la story',
+    useDemoImage: 'Utiliser l’image de démo',
+    demoImageUnavailable: 'Impossible de charger l’image de démo.',
     mediaHelp: 'Une image ou une video verticale donnera le meilleur rendu.',
     caption: 'Legende',
     captionPlaceholder: 'Un mot, une humeur, une annonce, une astuce...',
@@ -2118,6 +2120,8 @@ messages.ar = deepMerge(messages.ar, {
     composerDescription: 'انشر صورة أو فيديو يظهر لمدة 24 ساعة.',
     composerNeedsMedia: 'أضف صورة أو فيديو لنشر قصتك.',
     mediaLabel: 'وسائط القصة',
+    useDemoImage: 'استخدام صورة العرض التجريبي',
+    demoImageUnavailable: 'تعذر تحميل صورة العرض التجريبي.',
     mediaHelp: 'الصورة أو الفيديو العمودي يعطي أفضل نتيجة.',
     caption: 'التعليق',
     captionPlaceholder: 'كلمة، مزاج، إعلان، نصيحة...',
@@ -2514,6 +2518,8 @@ messages.en = deepMerge(messages.en, {
     composerDescription: 'Publish an image or video visible for 24 hours.',
     composerNeedsMedia: 'Add an image or video to publish your story.',
     mediaLabel: 'Story media',
+    useDemoImage: 'Use demo image',
+    demoImageUnavailable: 'Could not load the demo image.',
     mediaHelp: 'A vertical image or video will look best.',
     caption: 'Caption',
     captionPlaceholder: 'A word, a mood, an announcement, a tip...',
@@ -5752,6 +5758,7 @@ messages.fr = deepMerge(messages.fr, {
   },
   compliance: {
     badges: {
+      showcaseAdmin: 'Administrateur officiel YaZoo',
       professionalApproved: 'Professionnel verifie par YaZoo',
       professionalRejected: 'Verification professionnelle rejetee',
       documentsPending: 'Documents en cours de verification',
@@ -5864,6 +5871,7 @@ messages.ar = deepMerge(messages.ar, {
   },
   compliance: {
     badges: {
+      showcaseAdmin: 'مسؤول YaZoo الرسمي',
       professionalApproved: 'مهني تم التحقق منه من طرف YaZoo',
       professionalRejected: 'تم رفض التحقق المهني',
       documentsPending: 'وثائق قيد التحقق',
@@ -5976,6 +5984,7 @@ messages.en = deepMerge(messages.en, {
   },
   compliance: {
     badges: {
+      showcaseAdmin: 'Official YaZoo administrator',
       professionalApproved: 'Professional verified by YaZoo',
       professionalRejected: 'Professional verification rejected',
       documentsPending: 'Documents under review',
@@ -8490,3 +8499,7 @@ for (const [locale, content] of Object.entries(globalStartupMessages)) {
   messages[locale].footer.platformDescription = content.tagline
 }
 messages.en.common.arabic = 'Arabic'
+
+Object.assign(messages.fr.story, { pause: 'Mettre en pause', resume: 'Reprendre', mute: 'Couper le son', unmute: 'Activer le son' })
+Object.assign(messages.en.story, { pause: 'Pause', resume: 'Resume', mute: 'Mute', unmute: 'Unmute' })
+Object.assign(messages.ar.story, { pause: 'إيقاف مؤقت', resume: 'متابعة', mute: 'كتم الصوت', unmute: 'تشغيل الصوت' })

@@ -90,6 +90,7 @@ class StoryApiTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.content', 'Story du jour')
             ->assertJsonPath('data.mediaKind', 'image')
+            ->assertJsonPath('data.mediaUrl', fn ($url) => is_string($url) && $url !== '')
             ->assertJsonPath('data.isOwn', true);
 
         $story = Story::query()->latest()->first();
@@ -97,6 +98,35 @@ class StoryApiTest extends TestCase
         $this->assertNotNull($story);
         $this->assertTrue($story->expires_at->isFuture());
         Storage::disk('public')->assertExists($story->media_path);
+
+        $this->getJson('/api/stories')
+            ->assertOk()
+            ->assertJsonPath('data.0.stories.0.id', $story->id)
+            ->assertJsonPath('data.0.stories.0.mediaUrl', Storage::disk('public')->url($story->media_path));
+    }
+
+    public function test_r2_story_media_url_survives_feed_reload_and_streams_from_its_asset(): void
+    {
+        Storage::fake('r2');
+        config(['media.driver' => 'r2']);
+        $user = User::factory()->create();
+        Sanctum::actingAs($user, ['*']);
+
+        $created = $this->post('/api/stories', [
+            'content' => 'Story R2',
+            'media_file' => $this->fakeImageUpload('story.jpg'),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $asset = $user->ownedMediaAssets()->where('role', 'media_path')->firstOrFail();
+        Storage::disk('r2')->assertExists($asset->path);
+        $mediaUrl = '/api/media/'.$asset->id;
+        $created->assertJsonPath('data.mediaUrl', $mediaUrl);
+
+        $this->getJson('/api/stories')
+            ->assertOk()
+            ->assertJsonPath('data.0.stories.0.mediaUrl', $mediaUrl);
+
+        $this->get($mediaUrl)->assertOk();
     }
 
     public function test_viewing_a_story_records_the_view_once(): void

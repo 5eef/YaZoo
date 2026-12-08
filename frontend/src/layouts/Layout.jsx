@@ -53,6 +53,7 @@ function Layout() {
   const [activeDockConversation, setActiveDockConversation] = useState(null)
   const [dockConversationError, setDockConversationError] = useState('')
   const [isDockConversationLoading, setIsDockConversationLoading] = useState(false)
+  const dockConversationIdRef = useRef(null)
   const desktopMessagesDockRef = useRef(null)
   const [notificationPreview, setNotificationPreview] = useState([])
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
@@ -264,6 +265,12 @@ function Layout() {
       return
     }
 
+    if (globalThis.matchMedia?.('(min-width: 1280px)').matches === false) {
+      navigate(`/messages?conversation=${encodeURIComponent(conversationId)}`)
+      return
+    }
+    dockConversationIdRef.current = conversationId
+
     if (conversationOrId?.id) {
       setActiveDockConversation(conversationOrId)
     }
@@ -289,7 +296,7 @@ function Layout() {
     } finally {
       setIsDockConversationLoading(false)
     }
-  }, [refreshUnreadCount, refreshUnreadMessagesCount, t])
+  }, [navigate, refreshUnreadCount, refreshUnreadMessagesCount, t])
 
   const handleSendDockMessage = useCallback(async (conversationId, body) => {
     const response = await createMessageRequest(conversationId, { body })
@@ -319,6 +326,7 @@ function Layout() {
   }, [refreshUnreadCount, refreshUnreadMessagesCount, t])
 
   const handleBackFromConversation = useCallback(() => {
+    dockConversationIdRef.current = null
     setActiveDockConversation(null)
     setDockConversationError('')
     void loadMessagePreview()
@@ -336,6 +344,20 @@ function Layout() {
     }
   }, [openDockConversation])
 
+  useEffect(() => {
+    if (!isMessagesOpen) return undefined
+    const desktop = globalThis.matchMedia?.('(min-width: 1280px)')
+    const handleResize = () => {
+      if (desktop.matches) return
+      const id = dockConversationIdRef.current
+      dockConversationIdRef.current = null
+      setIsMessagesOpen(false)
+      navigate(id ? `/messages?conversation=${encodeURIComponent(id)}` : '/messages')
+    }
+    desktop?.addEventListener?.('change', handleResize)
+    return () => desktop?.removeEventListener?.('change', handleResize)
+  }, [isMessagesOpen, navigate])
+
   const handleToggleMessages = async () => {
     const nextOpen = !isMessagesOpen
 
@@ -343,6 +365,7 @@ function Layout() {
     setIsNotificationsOpen(false)
 
     if (nextOpen) {
+      dockConversationIdRef.current = null
       setActiveDockConversation(null)
       setDockConversationError('')
       await loadMessagePreview()
@@ -496,7 +519,7 @@ function Layout() {
               <GlobalSearchInput value={globalSearch} onChange={setGlobalSearch} onSearch={goToSearch} />
             </form>
 
-            <div className="ms-auto flex items-center gap-2">
+            <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(true)}
@@ -560,6 +583,7 @@ function Layout() {
         <DesktopNav items={navigationItems} />
 
         <main id="main-content" className="mt-4 min-w-0 rounded-[30px] border border-white/55 bg-[linear-gradient(180deg,_rgba(255,255,255,0.6),_rgba(248,241,255,0.42),_rgba(255,255,255,0.28))] p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] shadow-[0_24px_70px_rgba(124,58,237,0.1)] backdrop-blur-2xl transition-colors dark:border-violet-300/14 dark:bg-[linear-gradient(180deg,_rgba(5,3,10,0.9),_rgba(24,11,43,0.82),_rgba(8,5,13,0.88))] dark:shadow-[0_30px_80px_rgba(0,0,0,0.44)] sm:rounded-[34px] sm:p-5 sm:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-5">
+          {location.pathname === '/feed' ? <OnboardingPrompt key={user?.id} userId={user?.id} /> : null}
           <Outlet />
           <Footer mode="app" className="mt-8" />
         </main>
@@ -603,7 +627,6 @@ function Layout() {
         />
       ) : null}
       <ScrollTopButton />
-      <OnboardingPrompt userId={user?.id} />
     </div>
   )
 }

@@ -81,6 +81,18 @@ describe('private session boundaries', () => {
     act(() => globalThis.dispatchEvent(new CustomEvent('yazoo:auth-session-expired')))
     expect(auth.isAuthenticated).toBe(false)
   })
+  it('revalidates a restored page without discarding a still active account', async () => {
+    await start()
+    const response = deferred()
+    meRequest.mockReturnValueOnce(response.promise)
+    act(() => globalThis.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
+    expect(auth.isBootstrapping).toBe(true)
+    await act(async () => response.resolve({ data: { user: { id: 1, name: 'Client A' } } }))
+    expect(auth.isBootstrapping).toBe(false)
+    expect(screen.getByText('Client A')).toBeInTheDocument()
+    expect(logoutRequest).not.toHaveBeenCalled()
+  })
+
   it('cannot apply a pending login after logout and revokes its eventual cookie', async () => {
     await start()
     const pending = deferred()

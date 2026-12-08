@@ -12,6 +12,7 @@ export class ApiError extends Error {
   }
 }
 export function errorKey(status: number, code?: string) {
+  if (code === 'SHOWCASE_REGISTRATION_DISABLED') return 'demoRegistrationClosed';
   if (code === 'CLIENT_ERROR' || code === 'INVALID_API_PATH') return 'unexpected';
   if (status === 503 && code === 'DEMO_BACKEND_WAKING') return 'demoBackendWaking';
   if (status === 409 && code === 'SHOWCASE_UPLOADS_DISABLED') return 'demoUploadsDisabled';
@@ -28,10 +29,12 @@ export function errorKey(status: number, code?: string) {
 export function failureKey(failure: unknown) {
   return failure instanceof ApiError ? errorKey(failure.status, failure.code) : 'unexpected';
 }
-export function normalizeBaseUrl(value: string) {
+export function normalizeBaseUrl(value: string, development = false) {
   const url = new URL(value);
-  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('Invalid API URL');
+  const localHost = /^(?:localhost|\[::1\]|(?:127|10)\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(url.hostname);
+  const secureTransport = url.protocol === 'https:' || (development && url.protocol === 'http:' && localHost);
+  if (!secureTransport || url.username || url.password || url.search || url.hash) throw new Error('Invalid API URL');
   if (/\/api\/api(?:\/|$)/i.test(url.pathname)) throw new Error('API base URL must contain a single /api prefix');
-  const base = value.replace(/\/+$/, '');
+  const base = url.href.replace(/\/+$/, '');
   return base.endsWith('/api') ? base : `${base}/api`;
 }

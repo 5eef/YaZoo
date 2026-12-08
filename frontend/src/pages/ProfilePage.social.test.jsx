@@ -13,3 +13,10 @@ it('requests the displayed author from Laravel instead of filtering the first gl
   await screen.findByRole('heading', { name: 'Media Owner', exact: true })
   expect(getPostsRequest).toHaveBeenCalledWith({ author_id: 97 })
 })
+
+it('keeps the profile available for editing when only the author feed request fails', async () => {
+  getPostsRequest.mockRejectedValueOnce(new Error('feed temporarily unavailable'))
+  render(<MemoryRouter initialEntries={['/profile']}><I18nProvider><ProfilePage /></I18nProvider></MemoryRouter>)
+  await screen.findByRole('heading', { name: 'Media Owner', exact: true })
+  expect(screen.getByRole('button', { name: /profil/i })).toBeInTheDocument()
+})

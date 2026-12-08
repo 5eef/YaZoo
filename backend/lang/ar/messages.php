@@ -14,7 +14,7 @@ return [
         'login_throttled' => 'محاولات كثيرة جدا لهذا الحساب. حاول مرة أخرى خلال دقيقة.',
         'logout_success' => 'تم تسجيل الخروج بنجاح.',
         'invalid_credentials' => 'بيانات الدخول غير صحيحة.',
-        'register_temporarily_unavailable' => 'التسجيل غير متاح مؤقتا. حاول مرة أخرى بعد قليل.',
+        'register_temporarily_unavailable' => 'التسجيل مغلق في هذه النسخة التجريبية. استخدم حساباً تجريبياً موجوداً.',
         'invalid_phone' => 'رقم الهاتف غير صالح.',
         'otp_sms' => 'رمز YaZoo الخاص بك هو :code وينتهي خلال :minutes دقائق.',
         'otp_sent_login' => 'تم إرسال رمز الدخول عبر الرسائل القصيرة.',

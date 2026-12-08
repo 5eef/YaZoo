@@ -29,6 +29,7 @@ export function ProfileHeader({ profile, locale, busy, children, ...actions }: P
       <Text style={[textStyle, { fontSize: 24, lineHeight: 32, fontWeight: '800' }]}>{profile.name}</Text>
       {!!profile.city && <Text style={[textStyle, { color: colors.secondary }]}>{profile.city}</Text>}
       {!!profile.bio && <Text style={textStyle}>{profile.bio}</Text>}
+      {profile.isShowcaseAdmin && <Text style={[textStyle, { fontSize: 13, fontWeight: '700' }]}>{t.showcaseAdmin}</Text>}
       {profile.isProfessionalVerified && <Text style={[textStyle, { fontSize: 13 }]}>{t.trust}</Text>}
       <View testID="profile-stats" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginTop: spacing.sm }}>
         {[[profile.postsCount, t.posts], [profile.followersCount, t.followers], [profile.followingCount, t.following]].map(([count, label]) => <Text key={label} style={[textStyle, { fontSize: 13 }]}>{count} {label}</Text>)}

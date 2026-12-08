@@ -49,6 +49,7 @@ function PilotApp() {
   const resetSocial = social.reset;
   const [fields, setFields] = useState<Record<string, string[]>>({});
   const [register, setRegister] = useState(false);
+  const [registrationConsentAccepted, setRegistrationConsentAccepted] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -191,8 +192,9 @@ function PilotApp() {
         ...(!email.trim() ? { email: [t('validation')] } : {}),
         ...(!password ? { password: [t('validation')] } : {}),
       });
+      if (register && !registrationConsentAccepted) throw new ApiError(422, { consent: [t('validation')] });
       const result = await api<Session>(`/auth/mobile/${register ? 'register' : 'login'}`, locale, 'POST', {
-        email: email.trim().toLowerCase(), password, device_name: `YaZoo ${Platform.OS}`, ...(register ? { name, password_confirmation: confirmation, preferred_locale: locale } : {})
+        email: email.trim().toLowerCase(), password, device_name: `YaZoo ${Platform.OS}`, ...(register ? { name, password_confirmation: confirmation, preferred_locale: locale, terms_accepted: true, privacy_accepted: true } : {})
       });
       if (!isSession(result)) throw new ApiError(502, {}, 'INVALID_RESPONSE');
       await saveSession(result); setSession(result); configureSession(result.token, invalidate); setPassword(''); setConfirmation('');
@@ -208,10 +210,10 @@ function PilotApp() {
   }
   const languages = <View style={styles.row}>{(['fr', 'ar', 'en'] as const).map(lang => <Pressable key={lang} accessibilityRole="button" accessibilityLabel={{fr: 'Français', ar: 'العربية', en: 'English'}[lang]} accessibilityState={{ selected: locale === lang }} style={[styles.language, locale === lang && styles.secondary]} onPress={() => void changeLocale(lang)}><Text style={{ color: colors.text }}>{lang.toUpperCase()}</Text></Pressable>)}</View>;
   if (restoring) return provideScreen(<BrandLoading backgroundColor={colors.page} />);
-  if (!session) return provideScreen(<SafeAreaView style={styles.container}><MobileAuthEntry locale={locale} register={register} busy={busy} error={error}
+  if (!session) return provideScreen(<SafeAreaView style={styles.container}><MobileAuthEntry locale={locale} register={register} busy={busy} error={error} consentAccepted={registrationConsentAccepted} onConsentToggle={() => setRegistrationConsentAccepted(value => !value)}
     values={{ name, email, password, password_confirmation: confirmation }} fields={fields}
     onChange={(field, value) => ({ name: setName, email: setEmail, password: setPassword, password_confirmation: setConfirmation })[field](value)}
-    onSubmit={() => void authenticate()} onToggle={() => { setRegister(!register); setFields({}); setError(''); }}
+    onSubmit={() => void authenticate()} onToggle={() => { setRegister(!register); setRegistrationConsentAccepted(false); setFields({}); setError(''); }}
     onRetry={() => void perform(async () => { await api('/legal/config', locale); })} onLegal={path => void openLegal(path)} /></SafeAreaView>);
   const content = screen === 'reels' ? <ReelsScreen openFeed={() => void navigate('feed')} prepareComments={social.prepareReelComments} latestPost={social.latestReelPost} openVet={id => void openVeterinarian(id)} getSnapshot={social.getReelsSnapshot} saveSnapshot={social.saveReelsSnapshot} locale={locale} openAuthor={social.openProfile} renderComments={social.reelComments} /> : screen === 'feed' ? social.render('feed') : <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}><ScrollView key={`${screen}:${session?.user.id || 'guest'}`} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} refreshControl={session ? <RefreshControl refreshing={busy} onRefresh={() => void perform(() => load())} colors={[colors.brandText]} tintColor={colors.brandText} /> : undefined}>
     {!!error && <View><Text accessibilityRole="alert" style={[styles.error, textStyle]}>{error}</Text>{button(t('retry'), () => void perform(async () => { if (session) await load(); else await api('/legal/config', locale); }), true)}</View>}

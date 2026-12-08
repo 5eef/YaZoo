@@ -52,17 +52,18 @@ describe('existing Laravel workflows exposed in demo pages', () => {
     await user.click(screen.getByRole('button', { name: 'Suivant' }))
     await waitFor(() => expect(api.listAdminReviews).toHaveBeenLastCalledWith(2))
   })
-  it('allows reviewing deletion requests without exposing effective account deletion', async () => {
+  it('allows an administrator to process a deletion request after explicit confirmation', async () => {
     const user = userEvent.setup()
     api.listDeletionRequests.mockResolvedValue({ data: { data: [{ id: 6, status: 'pending', reason: 'Test request' }] } })
     api.reviewDeletionRequest.mockResolvedValue({})
     mount(<AdditionalModeration />)
     await user.click(screen.getByRole('button', { name: 'Demandes de suppression' }))
     await screen.findByText('Test request')
-    expect(screen.queryByRole('option', { name: 'completed' })).not.toBeInTheDocument()
-    await user.selectOptions(screen.getByRole('combobox'), 'reviewed')
+    expect(screen.getByRole('option', { name: 'Anonymiser et supprimer le compte' })).toBeInTheDocument()
+    await user.selectOptions(screen.getByRole('combobox'), 'completed')
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
-    await waitFor(() => expect(api.reviewDeletionRequest).toHaveBeenCalledWith(6, { status: 'reviewed', admin_note: '' }))
+    expect(globalThis.confirm).toHaveBeenLastCalledWith(expect.stringContaining('irréversible'))
+    await waitFor(() => expect(api.reviewDeletionRequest).toHaveBeenCalledWith(6, { status: 'completed', admin_note: '' }))
   })
   it('creates a new account with provided test credentials and clears the form', async () => {
     api.createAdminUser.mockResolvedValue({})

@@ -26,6 +26,9 @@
       "node": "24.22.1",
       "credentialsSource": "remote",
       "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://yazoo-showcase.pages.dev/api"
+      },
       "android": {
         "buildType": "app-bundle"
       },

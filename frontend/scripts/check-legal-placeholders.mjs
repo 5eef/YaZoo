@@ -59,7 +59,7 @@ const isMain = process.argv[1]
 if (isMain) {
   await assertNoLegalPlaceholders([
     path.resolve(process.cwd(), 'src'),
-    path.resolve(process.cwd(), 'dist'),
+    path.resolve(process.cwd(), process.env.VITE_BUILD_OUT_DIR ?? 'dist'),
   ])
   console.log('Legal placeholder check passed.')
 }

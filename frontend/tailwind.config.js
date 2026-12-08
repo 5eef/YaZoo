@@ -48,7 +48,9 @@ export default {
       },
     },
   },
-  plugins: [({ addUtilities }) => {
+  plugins: [({ addUtilities, addVariant }) => {
+    // A connected mouse can hover even when touch is the primary input.
+    addVariant('hover', '&:hover:where(:root[data-pointer="mouse"] *)')
     // In v3 responsive font-size utilities also reset line-height. Preserve
     // that cascade instead of inheriting a smaller-breakpoint --tw-leading.
     addUtilities(Object.fromEntries(Object.entries(legacyTheme.fontSize).map(([name, value]) => {

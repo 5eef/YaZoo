@@ -2,12 +2,15 @@ import { expect, test } from '@playwright/test'
 
 const viewports = [
   { width: 360, height: 800 },
+  { width: 375, height: 812 },
   { width: 390, height: 844 },
   { width: 412, height: 915 },
+  { width: 430, height: 932 },
   { width: 768, height: 1024 },
   { width: 1024, height: 768 },
   { width: 1366, height: 768 },
   { width: 1440, height: 900 },
+  { width: 1536, height: 864 },
   { width: 1920, height: 1080 },
 ]
 
@@ -171,6 +174,61 @@ test('desktop messages dock opens, closes and is absent on the messages page', a
   await expect(page.getByTestId('desktop-messages-dock')).toHaveCount(0)
 })
 
+test('resizing an active desktop chat opens the same thread, with a way back on narrow screens', async ({ page }) => {
+  const conversation = { id: 42, participant: { id: 7, name: 'Contact demo' }, messages: [] }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await mockApi(page, true, conversation)
+  await setMode(page, { locale: 'fr', theme: 'light', dir: 'ltr' })
+  await page.goto('/feed')
+
+  const dock = page.getByTestId('desktop-messages-dock')
+  await dock.getByRole('button', { name: 'Messages' }).click()
+  await dock.getByText('Contact demo', { exact: true }).click()
+  await page.setViewportSize({ width: 1100, height: 680 })
+  await expect(page).toHaveURL(/\/messages\?conversation=42$/)
+  await expect(page.getByPlaceholder('Ecrivez votre message...')).toBeVisible()
+
+  await page.setViewportSize({ width: 320, height: 680 })
+  await page.getByRole('link', { name: 'Retour', exact: true }).click()
+  await expect(page).toHaveURL(/\/messages$/)
+  await expect(page.getByPlaceholder('Ecrivez votre message...')).toBeHidden()
+  await page.getByRole('button', { name: /Contact demo/ }).click()
+  await expect(page.getByPlaceholder('Ecrivez votre message...')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
+test('a restored narrow thread can send while the mark-as-read request is still pending', async ({ page }) => {
+  const conversation = { id: 42, participant: { id: 7, name: 'Contact demo' }, messages: [] }
+  await page.setViewportSize({ width: 390, height: 800 })
+  await mockApi(page, true, conversation)
+  await setMode(page, { locale: 'fr', theme: 'light', dir: 'ltr' })
+  let release
+  const pendingRead = new Promise(resolve => { release = resolve })
+  await page.route('**/api/conversations/42/read', async route => {
+    await pendingRead
+    await json(route, {})
+  })
+  await page.route('**/api/conversations/42/messages', async route => {
+    const message = { id: 99, body: route.request().postDataJSON().body, isOwn: true, createdAt: new Date().toISOString() }
+    await json(route, { data: message, conversation, message: 'Message envoye' }, 201)
+  })
+  try {
+    await page.goto('/messages?conversation=42')
+    await page.reload()
+    const editor = page.getByPlaceholder('Ecrivez votre message...')
+    const send = editor.locator('xpath=ancestor::form').locator('button[type=submit]')
+    await expect(editor).toBeVisible()
+    await expect(send).toBeDisabled()
+    await editor.fill('  Message apres actualisation  ')
+    const response = page.waitForResponse(r => r.url().endsWith('/conversations/42/messages'))
+    await send.click()
+    expect((await response).request().postDataJSON()).toEqual({ body: 'Message apres actualisation' })
+    await expect(page.getByText('Message apres actualisation', { exact: true }).last()).toBeVisible()
+  } finally {
+    release()
+  }
+})
+
 test('desktop floating actions stay aligned and marketplace shortcut opens training', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await mockApi(page, true)
@@ -275,7 +333,7 @@ async function assertPageHealth(page, mode, consoleErrors) {
   expect(consoleErrors).toEqual([])
 }
 
-async function mockApi(page, authenticated) {
+async function mockApi(page, authenticated, conversation) {
   await page.route('**/health/ready', async (route) => json(route, { status: 'ready' }))
   await page.route('**/sanctum/csrf-cookie', async (route) => route.fulfill({ status: 204 }))
   await page.route('**/api/**', async (route) => {
@@ -302,7 +360,9 @@ async function mockApi(page, authenticated) {
     if (path === '/veterinarians') return json(route, { data: [], meta: {} })
     if (path === '/communities') return json(route, { data: [communityFixture], meta: {} })
     if (path === '/communities/1') return json(route, { data: communityFixture })
-    if (path === '/conversations') return json(route, { data: [] })
+    if (path === '/conversations') return json(route, { data: conversation ? [conversation] : [] })
+    if (conversation && path === `/conversations/${conversation.id}`) return json(route, { data: conversation })
+    if (conversation && path === `/conversations/${conversation.id}/read`) return json(route, {})
     if (path === '/messages/unread-count') {
       return json(route, { data: { unreadCount: 0, unread_count: 0 } })
     }

@@ -149,8 +149,9 @@ it('preserves registration fields and payload', async () => {
   for (const [name, value] of Object.entries(payload)) {
     await user.type(container.querySelector(`[name="${name}"]`), value)
   }
+  await user.click(screen.getByRole('checkbox'))
   await user.click(container.querySelector('button[type="submit"]'))
-  expect(register).toHaveBeenCalledWith(payload)
+  expect(register).toHaveBeenCalledWith({ ...payload, terms_accepted: true, privacy_accepted: true })
 })
 
 it('shows only the current password error after an earlier Google error', async () => {

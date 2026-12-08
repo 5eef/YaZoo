@@ -19,6 +19,9 @@ class StoryResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $mediaAssets = $this->resource->relationLoaded('mediaAssets')
+            ? $this->resource->getRelation('mediaAssets')
+            : null;
         $isOwner = $request->user()?->is($this->user) ?? false;
         $viewerId = $request->user()?->id;
         $viewerEntry = $viewerId ? $this->views?->firstWhere('user_id', $viewerId) : null;
@@ -26,7 +29,7 @@ class StoryResource extends JsonResource
         return [
             'id' => $this->id,
             'content' => $this->content,
-            'mediaUrl' => MediaStorage::resolveUrl($this->media_path),
+            'mediaUrl' => MediaStorage::resolveUrl($this->media_path, $mediaAssets),
             'mediaKind' => $this->media_kind,
             'location' => $this->location,
             'createdAt' => $this->created_at?->toISOString(),

@@ -11,7 +11,8 @@ use Throwable;
 class EnsureShowcaseMedia extends Command
 {
     protected $signature = 'yazoo:ensure-showcase-media
-        {--images= : Dossier en lecture seule contenant exactement les 21 images PNG}';
+        {--images= : Dossier en lecture seule contenant exactement les 21 images PNG}
+        {--missing-only : Conserver les fichiers de demo deja presents}';
 
     protected $description = 'Rehydrate les medias versionnes du showcase sans modifier la base.';
 
@@ -27,8 +28,9 @@ class EnsureShowcaseMedia extends Command
                 throw new RuntimeException("L'option --images est obligatoire.");
             }
 
-            $result = $seeder->ensureShowcaseMedia($imagesPath);
-            AfwajShowcaseSeeder::ensureMedia();
+            $missingOnly = (bool) $this->option('missing-only');
+            $result = $seeder->ensureShowcaseMedia($imagesPath, $missingOnly);
+            AfwajShowcaseSeeder::ensureMedia($missingOnly);
             $this->info(sprintf(
                 'Medias showcase verifies: %d crees, %d actualises, %d inchanges.',
                 $result['created'],

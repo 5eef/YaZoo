@@ -25,7 +25,7 @@ class RegisterRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'name' => ['required', 'string', 'max:120'],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
@@ -36,6 +36,13 @@ class RegisterRequest extends FormRequest
             'device_name' => ['nullable', 'string', 'max:120'],
             'preferred_locale' => ['nullable', 'string', Rule::in(User::SUPPORTED_LOCALES)],
         ];
+
+        if ($this->showcaseRegistrationEnabled()) {
+            $rules['terms_accepted'] = ['required', 'accepted'];
+            $rules['privacy_accepted'] = ['required', 'accepted'];
+        }
+
+        return $rules;
     }
 
     /**
@@ -75,6 +82,12 @@ class RegisterRequest extends FormRequest
                 ? trim($this->preferred_locale)
                 : $this->preferred_locale,
         ]);
+    }
+
+    private function showcaseRegistrationEnabled(): bool
+    {
+        return config('operations.deployment_profile') === 'showcase'
+            && (bool) config('operations.showcase_public_registration_enabled');
     }
 
     /**

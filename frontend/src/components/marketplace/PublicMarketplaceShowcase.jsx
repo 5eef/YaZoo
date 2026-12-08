@@ -1,10 +1,11 @@
 import PropTypes from 'prop-types'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import { getPublicMarketplacePreviewRequest } from '../../api/publicMarketplace'
 import { useI18n } from '../../hooks/useI18n'
 import { useDemoBackendStatus } from '../../hooks/useDemoBackendStatus'
+import { useHorizontalRail } from '../../hooks/useHorizontalRail'
 import PublicListingCard from './PublicListingCard'
 import {
   PUBLIC_MARKETPLACE_SECTIONS,
@@ -135,18 +136,8 @@ function PublicMarketplaceShowcase({ careOnly = false }) {
 }
 
 function PreviewRow({ title, section, listings, isLoading, isRtl, locale, t }) {
-  const scrollerRef = useRef(null)
   const hasListings = listings.length > 0
-
-  const scroll = (direction) => {
-    const amount = Math.max(scrollerRef.current?.clientWidth ?? 320, 320) * 0.82
-    const rtlFactor = isRtl ? -1 : 1
-
-    scrollerRef.current?.scrollBy({
-      left: direction * amount * rtlFactor,
-      behavior: 'smooth',
-    })
-  }
+  const { ref, limits, scroll } = useHorizontalRail(isRtl, isLoading ? 4 : listings.length)
 
   return (
     <div className="min-w-0">
@@ -164,14 +155,14 @@ function PreviewRow({ title, section, listings, isLoading, isRtl, locale, t }) {
           <ScrollButton
             label={t('landing.marketplacePrevious')}
             onClick={() => scroll(-1)}
-            disabled={isLoading || !hasListings}
+            disabled={isLoading || !hasListings || limits.start}
           >
             {isRtl ? '→' : '←'}
           </ScrollButton>
           <ScrollButton
             label={t('landing.marketplaceNext')}
             onClick={() => scroll(1)}
-            disabled={isLoading || !hasListings}
+            disabled={isLoading || !hasListings || limits.end}
           >
             {isRtl ? '←' : '→'}
           </ScrollButton>
@@ -180,7 +171,8 @@ function PreviewRow({ title, section, listings, isLoading, isRtl, locale, t }) {
 
       {isLoading || hasListings ? (
         <div
-          ref={scrollerRef}
+          ref={ref}
+          tabIndex={0}
           role="group"
           aria-label={title}
           className="flex max-w-full snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-3 [scrollbar-width:thin]"

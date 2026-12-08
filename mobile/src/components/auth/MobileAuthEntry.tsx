@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PasswordInput } from './PasswordInput';
 import { AnimatedBrandLogo } from './AnimatedBrandLogo';
 import { Button } from '../ui';
@@ -9,7 +9,7 @@ import { dictionaries, type Locale } from '../../i18n/messages';
 
 type Field = 'name' | 'email' | 'password' | 'password_confirmation';
 type Props = {
-  locale: Locale; register: boolean; busy: boolean; error: string;
+  locale: Locale; register: boolean; busy: boolean; error: string; consentAccepted?: boolean; onConsentToggle?: () => void;
   values: Record<Field, string>; fields: Record<string, string[]>;
   onChange: (field: Field, value: string) => void;
   onSubmit: () => void; onToggle: () => void; onRetry: () => void;
@@ -84,8 +84,11 @@ export function MobileAuthEntry(props: Props) {
           {props.register && field('name', t.name)}
           {field('email', t.email)}{field('password', t.password, true)}
           {props.register && field('password_confirmation', t.confirmation, true)}
-          {props.register && <Text style={[styles.text, direction]}>{t.consent}</Text>}
-          <Button label={t[props.register ? 'register' : 'login']} onPress={props.onSubmit} disabled={props.busy} />
+          {props.register && <Pressable accessibilityRole="checkbox" accessibilityLabel={consentLabel[props.locale]} accessibilityState={{ checked: !!props.consentAccepted }} onPress={props.onConsentToggle} style={{ flexDirection: props.locale === 'ar' ? 'row-reverse' : 'row', alignItems: 'center', gap: spacing.md }}>
+            <View style={{ width: 22, height: 22, borderWidth: 2, borderRadius: 6, borderColor: colors.brandText, backgroundColor: props.consentAccepted ? colors.brandText : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{props.consentAccepted && <Text style={{ color: colors.surface, fontWeight: '700' }}>✓</Text>}</View>
+            <Text style={[styles.text, direction, { flex: 1 }]}>{consentLabel[props.locale]}</Text>
+          </Pressable>}
+          <Button label={t[props.register ? 'register' : 'login']} onPress={props.onSubmit} disabled={props.busy || (props.register && !props.consentAccepted)} />
           <Button label={t[props.register ? 'login' : 'register']} onPress={props.onToggle} secondary disabled={props.busy} />
           <Text style={[styles.text, direction]}>{t.secure}</Text>
         </View>
@@ -97,3 +100,9 @@ export function MobileAuthEntry(props: Props) {
     </ScrollView>
   </KeyboardAvoidingView>;
 }
+
+const consentLabel = {
+  fr: 'J’accepte les conditions d’utilisation et la politique de confidentialité.',
+  en: 'I accept the terms of use and privacy policy.',
+  ar: 'أوافق على شروط الاستخدام وسياسة الخصوصية.',
+} satisfies Record<Locale, string>;

@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, release/yazoo-prod-20261207]
   workflow_call:
     inputs:
       build_containers:
@@ -77,6 +77,7 @@ jobs:
           npm run lint
           npm run typecheck
           npm run audit:i18n
+          node --test ../scripts/tests/staticSeoHeaders.test.mjs
 
       - name: Run frontend tests and coverage
         working-directory: frontend
@@ -86,8 +87,13 @@ jobs:
         working-directory: frontend
         env:
           VITE_SITE_URL: https://yazoo-showcase.pages.dev
+          VITE_REALTIME_ENABLED: 'true'
+          VITE_REVERB_APP_KEY: yazoo-demo2-aa40ab49c23129178185732e
+          VITE_REVERB_HOST: yazoo-showcase.onrender.com
+          VITE_REVERB_PORT: '443'
+          VITE_REVERB_SCHEME: https
         run: |
-          npm run build
+          npm run build:public
           node scripts/verify-static-seo.mjs
           npm run audit:tailwind
 
@@ -320,6 +326,10 @@ jobs:
         if: github.event_name != 'workflow_call' || inputs.build_containers
         run: docker build --build-arg APP_VERSION="${GITHUB_SHA}" -f Dockerfile.api-demo -t yazoo-api-demo:ci .
 
+      - name: Build Compose gateway
+        if: github.event_name != 'workflow_call' || inputs.build_containers
+        run: docker build -t yazoo-nginx:ci infra/nginx
+
       - name: Test showcase startup with isolated database
         if: github.event_name != 'workflow_call' || inputs.build_containers
         run: python3 scripts/tests/showcase-startup.py yazoo-api-demo:ci
@@ -342,15 +352,26 @@ jobs:
       - name: Scan release images with Trivy
         if: github.event_name != 'workflow_call' || inputs.build_containers
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-            aquasec/trivy@sha256:cffe3f5161a47a6823fbd23d985795b3ed72a4c806da4c4df16266c02accdd6f \
-            image --severity CRITICAL,HIGH --exit-code 1 yazoo-api-demo:ci
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-            aquasec/trivy@sha256:cffe3f5161a47a6823fbd23d985795b3ed72a4c806da4c4df16266c02accdd6f \
-            image --severity CRITICAL,HIGH --exit-code 1 yazoo-api:ci
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-            aquasec/trivy@sha256:cffe3f5161a47a6823fbd23d985795b3ed72a4c806da4c4df16266c02accdd6f \
-            image --severity CRITICAL,HIGH --exit-code 1 yazoo-frontend:ci
+          mkdir -p security-artifacts
+          failures=0
+          for image in yazoo-api-demo yazoo-api yazoo-frontend yazoo-nginx; do
+            if ! docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              aquasec/trivy@sha256:cffe3f5161a47a6823fbd23d985795b3ed72a4c806da4c4df16266c02accdd6f \
+              image --severity CRITICAL,HIGH --exit-code 1 --format json "$image:ci" \
+              > "security-artifacts/$image.trivy.json"; then
+              echo "::error::Trivy gate failed for $image:ci"
+              failures=1
+            fi
+          done
+          exit "$failures"
+
+      - name: Upload Trivy reports
+        if: ${{ !cancelled() && (github.event_name != 'workflow_call' || inputs.build_containers) }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-trivy-${{ github.sha }}
+          path: security-artifacts/*.trivy.json
+          if-no-files-found: ignore
 
       - name: Upload SBOM artifacts
         if: github.event_name != 'workflow_call' || inputs.build_containers

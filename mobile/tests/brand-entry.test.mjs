@@ -39,7 +39,7 @@ test('device language maps regional locales with French fallback; saved authenti
 function entry(reduceMotion = false) {
   class Value { constructor(value) { this.value = value; } setValue(value) { this.value = value; } interpolate(options) { return options; } stopAnimation() {} }
   const native = Object.fromEntries(['View', 'Text', 'Image', 'TextInput', 'ScrollView', 'KeyboardAvoidingView', 'ActivityIndicator'].map(name => [name, name]));
-  Object.assign(native, { Platform: { OS: 'android' }, StyleSheet: { create: value => value }, Easing: { cubic: 'cubic', out: value => value }, Animated: { Value, View: 'AnimatedView', timing: (value, options) => ({ start: () => value.setValue(options.toValue) }), parallel: animations => ({ start: () => animations.forEach(animation => animation.start()) }) }, AccessibilityInfo: { isReduceMotionEnabled: async () => reduceMotion, addEventListener: () => ({ remove() {} }) } });
+  Object.assign(native, { Pressable: 'Pressable', Platform: { OS: 'android' }, StyleSheet: { create: value => value }, Easing: { cubic: 'cubic', out: value => value }, Animated: { Value, View: 'AnimatedView', timing: (value, options) => ({ start: () => value.setValue(options.toValue) }), parallel: animations => ({ start: () => animations.forEach(animation => animation.start()) }) }, AccessibilityInfo: { isReduceMotionEnabled: async () => reduceMotion, addEventListener: () => ({ remove() {} }) } });
   return harness('../src/components/auth/MobileAuthEntry.tsx', { 'react-native': native, './PasswordInput': { PasswordInput: 'TextInput' }, './AnimatedBrandLogo': { AnimatedBrandLogo: 'AnimatedBrandLogo' }, '../ui': { Button: 'Button' }, '../../theme/ThemeProvider': { useTheme: () => ({ colors: themes.light, isDark: false }) }, '../../theme/tokens': { themes, radius, spacing, typography }, '../../i18n/messages': { dictionaries } });
 }
 const props = { locale: 'fr', register: false, busy: false, error: '', values: { name: '', email: '', password: '', password_confirmation: '' }, fields: {}, onChange() {}, onSubmit() {}, onToggle() {}, onRetry() {}, onLegal() {} };
@@ -56,7 +56,9 @@ test('intro shows only brand, then Login and Register, without guest language co
     assert.equal(inputs[0].props.style[1].writingDirection, locale === 'ar' ? 'rtl' : 'ltr');
     tree = h.render('MobileAuthEntry', { ...props, locale, register: true }); h.flush();
     assert.equal(walk(tree).filter(node => node.type === 'TextInput').length, 4);
-    assert.ok(walk(tree).some(node => node.props?.children?.includes(dictionaries[locale].consent)));
+    const consent = walk(tree).find(node => node.type === 'Pressable' && node.props?.accessibilityRole === 'checkbox');
+    assert.ok(consent);
+    assert.equal(consent.props.accessibilityState.checked, false);
     assert.equal(h.timers.length, 0, 'register/re-render does not restart intro');
   }
 });

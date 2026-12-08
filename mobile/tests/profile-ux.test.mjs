@@ -113,7 +113,7 @@ test('in-app logo is the unchanged official source and login/native branding ref
   const shell=read('../src/navigation/YaZooShell.tsx');assert.ok(shell.includes('yazoo-inapp-logo.png'));assert.ok(!shell.includes('yazoo-symbol.png'));
   const login=read('../src/components/auth/AnimatedBrandLogo.tsx');assert.ok(!login.includes('yazoo-inapp-logo'));assert.ok(!login.includes('YaZoo.png'));
   for(const [file,expected] of Object.entries({'light.mp4':'9c737ff03b668ae099eb0bb620b3ef6bae4a90e6af7cb6fb6f2cb3d9c1ad9e72','dark.mp4':'71a1aaf8159ec24f0874f946c5d3c053e10e22ee3f71814f4679b664bf3a5230','light.png':'552c618d370fe6e800652bbdd61906886585abf719879e3b2da7fa1db8ec701f','dark.png':'a14580ce3d0737414395ba90b92337fe5e72c1a2f0e36cb4141422e7ab405462'}))assert.equal(hash('../assets/brand/login-logo-'+file),expected);
-  const config=JSON.parse(read('../app.json')).expo;assert.equal(config.icon,'./assets/brand/app-icon.png');assert.equal(config.android.adaptiveIcon.foregroundImage,'./assets/brand/adaptive-foreground.png');assert.equal(config.plugins.find(p=>Array.isArray(p)&&p[0]==='expo-splash-screen')[1].image,'./assets/brand/yazoo-symbol.png');
+  const config=JSON.parse(read('../app.json')).expo;assert.equal(config.icon,'./assets/brand/app-icon.png');assert.equal(config.android.adaptiveIcon.foregroundImage,'./assets/brand/adaptive-foreground.png');assert.equal(config.plugins.find(p=>Array.isArray(p)&&p[0]==='expo-splash-screen')[1].image,'./assets/brand/yazoo-inapp-logo.png');
 });
 
 test('profile menu wiring reuses uploads, edit PATCH, Settings navigation and existing web handler', async () => {
@@ -122,7 +122,7 @@ test('profile menu wiring reuses uploads, edit PATCH, Settings navigation and ex
   const api=async (path,locale,method='GET',body)=>{requests.push({path,method,body});return path==='/legal/config'?{frontendUrl:'https://yazoo-showcase.pages.dev'}:path.startsWith('/users/')?{data:profile}:{data:[]};};
   const ui=Object.fromEntries(['Avatar','Button','Card','Empty','Input','Label','Loading'].map(n=>[n,n]));
   const h=harness('../src/features/social/useSocial.tsx',{
-    '../../components/feed/FeedScreen':{FeedScreen:'FeedScreen'},'../../components/EdgeSwipeBack':{EdgeSwipeBack:'EdgeSwipeBack'},
+    '../../components/feed/FeedScreen':{FeedScreen:'FeedScreen'},'../../components/feed/NativeStoryViewer':{NativeStoryViewer:'NativeStoryViewer'},'../../components/EdgeSwipeBack':{EdgeSwipeBack:'EdgeSwipeBack'},
     '../../components/PostHeaderActions':{PostHeaderActions:'PostHeaderActions'},'../../components/PostActions':{PostActions:'PostActions'},
     './reelsModel':{},'../../components/BackButton':{BackButton:'BackButton'},'../../components/ProfileHeader':{ProfileHeader:'ProfileHeader'},
     'expo-image-picker':{launchImageLibraryAsync:async(options)=>{assert.equal(options.quality,1);return {canceled:false,assets:[{uri:'file:///qa.png',fileName:'qa.png',mimeType:'image/png'}]};}},

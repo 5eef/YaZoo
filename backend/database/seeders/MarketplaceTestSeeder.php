@@ -92,13 +92,16 @@ class MarketplaceTestSeeder extends Seeder
      *
      * @return array{created: int, updated: int, unchanged: int}
      */
-    public function ensureShowcaseMedia(string $imagesPath): array
+    public function ensureShowcaseMedia(string $imagesPath, bool $missingOnly = false): array
     {
         $this->stats = [];
         $this->storageBackup = [];
         $this->validatedImages = $this->validateImages($imagesPath);
 
         foreach ($this->validatedImages as $file => $image) {
+            if ($missingOnly && Storage::disk('public')->exists($this->mediaPath($file))) {
+                continue;
+            }
             $contents = file_get_contents($image['path']);
 
             if ($contents === false) {

@@ -30,3 +30,8 @@ test('distributed builds reject missing, local, credential-bearing and placehold
   assert.doesNotThrow(() => config(undefined, undefined));
   assert.doesNotThrow(() => config('development', 'http://127.0.0.1:8000'));
 });
+
+test('production EAS build pins the public showcase API URL', () => {
+  const eas = JSON.parse(readFileSync(new URL('../eas.json', import.meta.url), 'utf8'));
+  assert.equal(eas.build.production.env.EXPO_PUBLIC_API_URL, 'https://yazoo-showcase.pages.dev/api');
+});

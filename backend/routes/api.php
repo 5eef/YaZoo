@@ -43,6 +43,7 @@ use App\Http\Controllers\Api\VeterinarianController;
 use App\Http\Middleware\CountPilotConversions;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\RejectShowcaseRegistration;
 use App\Http\Middleware\SetApiLocale;
 use App\Http\Middleware\UseSanctumTokenFromCookie;
 use App\Support\Sms\SmsSender;
@@ -63,11 +64,9 @@ Route::middleware([ForceJsonResponse::class, SetApiLocale::class, EnsureFeatureE
         'legalStatus' => config('legal.legal_status'),
         'address' => config('legal.address'),
         'ice' => config('legal.ice'),
-        'privacyContactEmail' => config('legal.privacy_contact_email'),
         'dataControllerName' => config('legal.data_controller_name'),
         'dataRetentionDays' => config('legal.data_retention_days'),
         'dataRequestResponseDays' => config('legal.data_request_response_days'),
-        'contactEmail' => config('services.contact.recipient'),
         'contactPhone' => config('services.contact.public_phone'),
         'contactWhatsapp' => config('services.contact.public_whatsapp'),
         'contactAvailable' => filled(config('services.contact.recipient'))
@@ -115,9 +114,9 @@ Route::middleware([ForceJsonResponse::class, SetApiLocale::class, EnsureFeatureE
 
     Route::prefix('auth')->group(function (): void {
         Route::post('/mobile/login', [MobileAuthController::class, 'login'])->middleware('throttle:login');
-        Route::post('/mobile/register', [MobileAuthController::class, 'register'])->middleware('throttle:10,1');
-        Route::post('/otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:otp-request');
-        Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+        Route::post('/mobile/register', [MobileAuthController::class, 'register'])->middleware(['throttle:10,1', RejectShowcaseRegistration::class]);
+        Route::post('/otp/request', [AuthController::class, 'requestOtp'])->middleware(['throttle:otp-request', RejectShowcaseRegistration::class]);
+        Route::post('/register', [AuthController::class, 'register'])->middleware(['throttle:10,1', RejectShowcaseRegistration::class]);
         Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
         Route::post('/password/forgot', [AuthController::class, 'requestPasswordReset'])
             ->middleware('throttle:5,1');

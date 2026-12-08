@@ -16,8 +16,9 @@ function PublicListingCard({ listing, locale, section, t }) {
   const detailPath = getPublicMarketplaceListingPath(section, listing.id)
 
   return (
-    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-[24px] border border-violet-100 bg-[linear-gradient(180deg,#ffffff,#f8f3ff)] shadow-[0_14px_34px_rgba(124,58,237,0.08)] dark:border-violet-300/14 dark:bg-[linear-gradient(180deg,_rgba(24,16,38,0.98),_rgba(36,20,61,0.94))]">
+    <article data-spotlight className="flex h-full min-w-0 flex-col overflow-hidden rounded-[24px] border border-violet-100 bg-[linear-gradient(180deg,#ffffff,#f8f3ff)] shadow-[0_14px_34px_rgba(124,58,237,0.08)] dark:border-violet-300/14 dark:bg-[linear-gradient(180deg,_rgba(24,16,38,0.98),_rgba(36,20,61,0.94))]">
       <Link
+        data-spotlight-media
         to={detailPath}
         className="block h-44 bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400 dark:bg-white/8"
         aria-label={`${t('landing.marketplaceDetails')}: ${listing.title}`}
@@ -40,7 +41,7 @@ function PublicListingCard({ listing, locale, section, t }) {
       <div className="flex flex-1 flex-col space-y-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 basis-32">
-            <h2 className="truncate text-base font-semibold text-stone-950 dark:text-white">
+            <h2 dir="auto" className="line-clamp-2 min-h-12 break-words text-base font-semibold text-stone-950 dark:text-white">
               {listing.title}
             </h2>
             <p className="mt-1 truncate text-xs text-stone-500 dark:text-violet-100/60">
@@ -68,7 +69,7 @@ function PublicListingCard({ listing, locale, section, t }) {
           </p>
         ) : null}
 
-        <p className="line-clamp-2 min-h-10 text-sm leading-5 text-stone-600 dark:text-violet-100/74">
+        <p dir="auto" className="line-clamp-2 min-h-10 text-sm leading-5 text-stone-600 dark:text-violet-100/74">
           {listing.description || t('landing.marketplaceNoDescription')}
         </p>
 

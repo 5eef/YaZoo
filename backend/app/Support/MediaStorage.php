@@ -145,7 +145,7 @@ class MediaStorage
     /**
      * Resolve an internal media path to a public URL.
      */
-    public static function resolveUrl(?string $path): ?string
+    public static function resolveUrl(?string $path, ?iterable $knownAssets = null): ?string
     {
         if (! $path) {
             return null;
@@ -156,7 +156,15 @@ class MediaStorage
         }
 
         if (str_starts_with($path, 'media/')) {
-            $asset = MediaAsset::query()->where('disk', 'r2')->where('path_hash', hash('sha256', $path))->where('path', $path)->first();
+            $asset = null;
+            foreach ($knownAssets ?? [] as $knownAsset) {
+                if ($knownAsset->disk === 'r2' && $knownAsset->path === $path) {
+                    $asset = $knownAsset;
+                    break;
+                }
+            }
+
+            $asset ??= MediaAsset::query()->where('disk', 'r2')->where('path_hash', hash('sha256', $path))->where('path', $path)->first();
 
             return $asset ? '/api/media/'.$asset->id : null;
         }

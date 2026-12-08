@@ -31,7 +31,7 @@ function OnboardingPrompt({ userId }) {
   return (
     <section
       role="region"
-      className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-3xl rounded-[28px] border border-white/70 bg-white/96 p-4 text-start shadow-[0_24px_70px_rgba(35,13,68,0.24)] backdrop-blur-2xl dark:border-violet-300/16 dark:bg-[#150c23]/96 sm:bottom-5 sm:p-5 lg:bottom-6"
+      className="mb-4 min-w-0 rounded-[28px] border border-white/70 bg-white/96 p-4 text-start shadow-[0_24px_70px_rgba(35,13,68,0.24)] backdrop-blur-2xl dark:border-violet-300/16 dark:bg-[#150c23]/96 sm:p-5"
       dir={isRtl ? 'rtl' : 'ltr'}
       aria-labelledby="yazoo-onboarding-title"
     >

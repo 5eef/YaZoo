@@ -36,6 +36,7 @@ class StoryRepository
             ->whereIn('user_id', $userIds)
             ->with([
                 'user:id,name,avatar,city,country',
+                'mediaAssets:id,attachable_type,attachable_id,disk,path,role',
                 'views' => fn ($query) => $query
                     ->select('id', 'story_id', 'user_id', 'viewed_at')
                     ->where('user_id', $viewerId),

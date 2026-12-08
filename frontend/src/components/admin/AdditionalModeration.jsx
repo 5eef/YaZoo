@@ -27,12 +27,16 @@ export default function AdditionalModeration() {
   async function update(event, type, id) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    const nextStatus = form.get('status')
     await perform(async () => {
-      if (!globalThis.confirm(t('integration.confirmChange'))) return
+      const confirmation = type === 'request' && nextStatus === 'completed'
+        ? t('integration.confirmDeletion')
+        : t('integration.confirmChange')
+      if (!globalThis.confirm(confirmation)) return
       if (type === 'review') {
         await moderateReview(id, { status: form.get('status'), moderation_reason: form.get('reason') }); await loadReviews()
       } else {
-        await reviewDeletionRequest(id, { status: form.get('status'), admin_note: form.get('reason') }); await loadRequests()
+        await reviewDeletionRequest(id, { status: nextStatus, admin_note: form.get('reason') }); await loadRequests()
       }
     })
   }
@@ -47,12 +51,11 @@ export default function AdditionalModeration() {
     {[['review', reviews], ['request', requests]].map(([type, items]) => items && <div key={type} className="space-y-3">
       <h3 className="font-semibold">{t(type === 'review' ? 'integration.reviews' : 'integration.deletions')}</h3>
       {items.length === 0 && <p>{t('integration.empty')}</p>}
-      {type === 'request' && <p className="text-sm">{t('integration.deletionLimit')}</p>}
       {items.map(item => <form key={item.id} onSubmit={event => update(event, type, item.id)} className={card}>
         <p className="break-words">#{item.id} · {item.user?.name ?? item.reviewer?.name} · {item.status}</p>
         <p className="break-words">{item.comment ?? item.reason}</p>
         <label>{t('integration.status')}<select name="status" defaultValue={item.status} className="m-2 max-w-full rounded-xl border border-violet-200 bg-white p-2 dark:bg-stone-950">
-          {(type === 'review' ? ['published', 'pending_moderation', 'hidden', 'reported'] : ['pending', 'reviewed', 'rejected']).map(status => <option key={status}>{status}</option>)}
+          {(type === 'review' ? ['published', 'pending_moderation', 'hidden', 'reported'] : ['pending', 'reviewed', 'rejected', 'completed']).map(status => <option key={status} value={status}>{status === 'completed' ? t('integration.deleteAccount') : status}</option>)}
           {type === 'request' && item.status === 'completed' && <option disabled>completed</option>}
         </select></label>
         <label className="block">{t('integration.note')}<textarea name="reason" maxLength={type === 'review' ? 1000 : 2000} className="mt-2 w-full rounded-xl border border-violet-200 bg-white p-3 dark:bg-stone-950" /></label>
